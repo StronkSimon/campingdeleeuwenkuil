@@ -209,7 +209,7 @@ const FINALE = () => st.ronde >= MES.RONDES;
 function nieuweStaat(namen, startgeld, code) {
   startgeld = startgeld ?? MES.STARTGELD;
   return {
-    versie: 2,
+    versie: 3,
     code: code || maakCode(),
     potje: Math.random().toString(36).slice(2, 8),
     v: Date.now(),
@@ -227,6 +227,8 @@ function nieuweStaat(namen, startgeld, code) {
     uitslag: null,
     vorige: null,
     vervang: null,
+    zp: Array(MES.VRAGEN).fill(false), // publiek ziet de beoordeling van vraag k
+    zs: Array(MES.VRAGEN).fill(false), // spelers zien de beoordeling van vraag k
     rijkste: null,
     afKeuze: null,
     winnaar: null,
@@ -234,7 +236,7 @@ function nieuweStaat(namen, startgeld, code) {
 }
 
 let st = lees(OPSLAG);
-if (!st || st.versie !== 2) st = nieuweStaat(st && st.spelers && st.spelers.map((s) => s.naam), null, st && st.code);
+if (!st || st.versie !== 3) st = nieuweStaat(st && st.spelers && st.spelers.map((s) => s.naam), null, st && st.code);
 
 let kanaal = null;
 const laatsteSeq = Array(MES.SPELERS).fill(0);
@@ -244,19 +246,16 @@ let online = Array(MES.SPELERS).fill(false);
 const actief = () => st.spelers.map((s, i) => i).filter((i) => !st.spelers[i].af);
 
 // ---------- Wat mag wie zien ----------
-// Publiek (tv) ziet de beoordeling eerder dan de spelers in de finale.
-const PUBLIEK_FASES = ["publiek", "vervangen", "vervangNakijken"];
+// Per vraag: het publiek (tv) ziet de beoordeling van vraag k als zp[k], de spelers als zs[k].
+const zichtbaar = (k) => st.zp[k] || st.zs[k];
+const alles = (arr) => arr.every(Boolean);
 
 function openbareStaat() {
   const o = JSON.parse(JSON.stringify(st));
   delete o.vorige;
   delete o.keuze;
-  const iedereen = isOnthuld(st);
-  const publiek = PUBLIEK_FASES.includes(st.fase);
-  o.publiekZiet = iedereen || publiek;
   o.spelers.forEach((s, i) => {
-    if (!o.publiekZiet) s.oordeel = null4();
-    else if (publiek && st.vervang != null && st.fase !== "publiek") s.oordeel[st.vervang] = null;
+    s.oordeel = s.oordeel.map((x, k) => (zichtbaar(k) ? x : null));
     s.online = online[i];
   });
   return o;
@@ -350,6 +349,8 @@ function startRonde(n) {
   st.uitslag = null;
   st.vorige = null;
   st.vervang = null;
+  st.zp = Array(MES.VRAGEN).fill(false);
+  st.zs = Array(MES.VRAGEN).fill(false);
   st.gelijk = [];
   st.keuze = Array(MES.SPELERS).fill(false);
   st.spelers.forEach((s) => { s.antw = leeg4(); s.oordeel = null4(); s.gepast = false; s.inzet = 0; });
@@ -381,29 +382,49 @@ function voorstelWinnaars() {
   return keuze;
 }
 
-function maakDefinitief(alleenVraag) {
+function maakDefinitief(k) {
   actief().forEach((i) => {
     const s = st.spelers[i];
-    s.oordeel = s.oordeel.map((o, k) => {
-      if (alleenVraag != null && k !== alleenVraag) return o;
-      return o === true && (s.antw[k] || "").trim() ? true : false;
-    });
+    s.oordeel[k] = s.oordeel[k] === true && (s.antw[k] || "").trim() ? true : false;
   });
 }
 
-function doorvoeren() {
-  maakDefinitief(st.fase === "vervangNakijken" ? st.vervang : null);
-  if (FINALE() && st.fase === "inzetten") {
-    st.fase = "publiek"; // alleen het publiek ziet het nu
-  } else {
+// Eén vraag onthullen. Normaal: voor iedereen. Finale eerste keer: alleen voor het publiek.
+function toonVraag(k) {
+  maakDefinitief(k);
+  const alleenPubliek = FINALE() && st.fase === "inzetten";
+  st.zp[k] = true;
+  if (!alleenPubliek) st.zs[k] = true;
+  if (alleenPubliek && alles(st.zp)) {
+    st.fase = "publiek";
+  } else if (!alleenPubliek && alles(st.zs)) {
     st.fase = "onthuld";
     st.keuze = voorstelWinnaars();
   }
   wijzig();
 }
 
+function volgendeVraag() {
+  const arr = FINALE() && st.fase === "inzetten" ? st.zp : st.zs;
+  return arr.findIndex((x) => !x);
+}
+
+function nietBeoordeeld(k) {
+  return actief().filter((i) => st.spelers[i].oordeel[k] === null).length;
+}
+
+function allesVerbergen() {
+  st.zp = Array(MES.VRAGEN).fill(false);
+  st.zs = Array(MES.VRAGEN).fill(false);
+  st.gelijk = [];
+  st.keuze = Array(MES.SPELERS).fill(false);
+  st.fase = "inzetten";
+  wijzig();
+}
+
 function vervangVraag(k) {
   st.vervang = k;
+  st.zp[k] = false;
   actief().forEach((i) => { st.spelers[i].antw[k] = ""; st.spelers[i].oordeel[k] = null; });
   st.fase = "vervangen";
   wijzig();
@@ -411,8 +432,7 @@ function vervangVraag(k) {
 
 function nietVervangen() {
   st.vervang = null;
-  st.fase = "onthuld";
-  st.keuze = voorstelWinnaars();
+  st.fase = "spelers";
   wijzig();
 }
 
@@ -538,7 +558,7 @@ const FASES = {
   inzetten: "Inzetten & beoordelen",
   publiek: "Publiek ziet de uitslag",
   vervangen: "Vervangende vraag",
-  vervangNakijken: "Vervangende vraag nakijken",
+  spelers: "Uitslag per vraag aan spelers",
   onthuld: "Beoordeling zichtbaar",
   uitbetaald: "Pot uitbetaald",
   afvallen: "Afvallen",
@@ -554,9 +574,9 @@ function render() {
   const onthuld = isOnthuld(st);
   const fase = st.fase;
   const finale = FINALE();
-  const publiekZiet = onthuld || PUBLIEK_FASES.includes(fase);
+  const allesPubliek = alles(st.zp);
   const magInzetten = !finale && ["invullen", "inzetten", "onthuld"].includes(fase);
-  const magMarkeren = ["invullen", "inzetten", "publiek", "vervangNakijken", "onthuld"].includes(fase);
+  const magMarkeren = ["invullen", "inzetten", "publiek", "spelers", "onthuld"].includes(fase);
 
   kaarten.forEach((kaart, i) => {
     const s = st.spelers[i];
@@ -575,7 +595,7 @@ function render() {
       if (document.activeElement !== inp) inp.value = s.antw[k] || "";
       inp.disabled = fase === "lobby" || s.af;
       const o = s.oordeel[k];
-      const geheim = !publiekZiet || (st.vervang === k && fase === "vervangNakijken");
+      const geheim = !st.zp[k];
       li.querySelector(".g").classList.toggle("aan", o === true);
       li.querySelector(".f").classList.toggle("aan", o === false);
       li.querySelectorAll(".oordeel button").forEach((b) => (b.disabled = !magMarkeren || s.af));
@@ -583,10 +603,10 @@ function render() {
       li.classList.toggle("fout", !geheim && o === false);
       li.classList.toggle("markeer-g", geheim && o === true);
       li.classList.toggle("markeer-f", geheim && o === false);
-      li.classList.toggle("vervangen", st.vervang === k && (fase === "vervangen" || fase === "vervangNakijken"));
+      li.classList.toggle("vervangen", st.vervang === k && (fase === "vervangen" || (fase === "spelers" && !st.zp[k])));
     });
 
-    const score = fase === "lobby" || s.af ? "" : `${aantalGoed(s)} van ${MES.VRAGEN} goed` + (publiekZiet ? "" : " (geheim)");
+    const score = fase === "lobby" || s.af ? "" : `${aantalGoed(s)} van ${MES.VRAGEN} goed` + (allesPubliek ? "" : " (geheim)");
     kaart.el.querySelector(".hs-score").textContent = score;
     kaart.el.querySelector(".hs-status").textContent = s.af ? "Afgevallen" : (finale && st.rijkste === i && fase !== "einde" ? "Mag vervangen" : "");
     kaart.el.classList.toggle("kan-kiezen", fase === "onthuld" && !s.af);
@@ -614,6 +634,15 @@ function render() {
     k.appendChild(b);
     return b;
   };
+  const vraagKnoppen = (label, gezien) => {
+    const volgende = gezien.findIndex((x) => !x);
+    gezien.forEach((g, q) => {
+      if (g) return;
+      const open = nietBeoordeeld(q);
+      const b = knop(`${label} ${q + 1}` + (open ? ` (${open}× ?)` : ""), () => toonVraag(q), q === volgende ? "knop groot" : "knop stil klein");
+      b.title = open ? `${open} antwoord(en) nog niet beoordeeld: die tellen als fout` : "";
+    });
+  };
   const volgendeLabel = () => (st.ronde + 1 >= MES.RONDES ? "Finale ▶" : `Ronde ${st.ronde + 1} ▶`);
 
   if (fase === "lobby") {
@@ -626,32 +655,34 @@ function render() {
       : `De inleg van ${euro(inlegVoor(st.ronde))} staat al in de pot. Lees de 4 vragen voor. Inzetten kan al. Zet de antwoorden vast als iedereen klaar is.`;
     knop("🔒 Antwoorden vastzetten", () => { st.fase = "inzetten"; wijzig(); });
   } else if (fase === "inzetten") {
-    const open = actief().reduce((n, i) => n + st.spelers[i].oordeel.filter((o) => o === null).length, 0);
-    const rest = open ? ` <b>Nog ${open} antwoord(en) niet beoordeeld</b>: die tellen als fout.` : " Alles is beoordeeld.";
-    hint = finale
-      ? "Kijk de antwoorden na met ✓ of ✗. Daarna ziet eerst alleen het publiek de uitslag, en de spelers nog niet." + rest
-      : "Laat de spelers pokeren en vul de inzetten in. Markeer elk antwoord met ✓ of ✗: alleen jij ziet dat." + rest;
-    knop("↺ Heropenen", () => { st.fase = "invullen"; wijzig(); }, "knop stil");
-    knop(finale ? "📺 Toon uitslag aan publiek" : "✓ Beoordeling doorvoeren", doorvoeren);
+    const alleenPubliek = finale;
+    const getoond = (alleenPubliek ? st.zp : st.zs).filter(Boolean).length;
+    hint = (finale
+      ? "Kijk na met ✓ of ✗ en toon de uitslag per vraag. Alleen het publiek ziet hem nu, de spelers nog niet."
+      : (getoond ? "Toon de volgende vraag. Tussendoor mag er nog gepast of bijgezet worden." : "Laat de spelers pokeren en vul de inzetten in. Markeer de antwoorden met ✓ of ✗ (alleen jij ziet dat) en toon ze daarna per vraag."))
+      + " Niet beoordeelde antwoorden tellen als fout.";
+    if (!getoond) knop("↺ Heropenen", () => { st.fase = "invullen"; wijzig(); }, "knop stil");
+    vraagKnoppen(alleenPubliek ? "📺 Toon vraag" : "Toon vraag", alleenPubliek ? st.zp : st.zs);
   } else if (fase === "publiek") {
     const wie = st.rijkste != null ? `<b>${esc(st.spelers[st.rijkste].naam)}</b> begon de finale met het meeste geld en` : "De speler met het meeste geld";
-    hint = `Het publiek ziet de uitslag, maar de spelers niet. ${wie} mag één vraag laten vervangen. Welke vraag?`;
+    hint = `Het publiek heeft alles gezien, de spelers nog niets. ${wie} mag één vraag laten vervangen. Welke vraag?`;
     for (let q = 0; q < MES.VRAGEN; q++) knop(`Vervang ${q + 1}`, () => vervangVraag(q), "knop klein");
     knop("Niet vervangen", nietVervangen, "knop stil klein");
   } else if (fase === "vervangen") {
-    hint = `Stel de vervangende vraag voor vraag ${st.vervang + 1}. De spelers vullen alleen dat vak opnieuw in.`;
-    knop("↺ Andere vraag kiezen", () => { st.fase = "publiek"; wijzig(); }, "knop stil");
-    knop("🔒 Antwoord vastzetten", () => { st.fase = "vervangNakijken"; wijzig(); });
-  } else if (fase === "vervangNakijken") {
-    hint = `Kijk het nieuwe antwoord bij vraag ${st.vervang + 1} na. Daarna zien spelers én publiek de volledige uitslag.`;
-    knop("↺ Heropenen", () => { st.fase = "vervangen"; wijzig(); }, "knop stil");
-    knop("✓ Beoordeling doorvoeren", doorvoeren);
+    hint = `Stel de vervangende vraag voor vraag ${st.vervang + 1}. Beide finalisten vullen alleen dat vak opnieuw in.`;
+    knop("↺ Andere vraag kiezen", () => { st.zp[st.vervang] = true; st.vervang = null; st.fase = "publiek"; wijzig(); }, "knop stil");
+    knop("🔒 Antwoord vastzetten", () => { st.fase = "spelers"; wijzig(); });
+  } else if (fase === "spelers") {
+    hint = (st.vervang != null ? `Kijk eerst de nieuwe antwoorden bij vraag ${st.vervang + 1} na. ` : "")
+      + "Toon nu per vraag de uitslag. Spelers en publiek zien hem tegelijk.";
+    if (st.vervang != null && !st.zs.some(Boolean)) knop("↺ Heropenen", () => { st.fase = "vervangen"; wijzig(); }, "knop stil");
+    vraagKnoppen("Toon vraag", st.zs);
   } else if (fase === "onthuld") {
     const w = st.keuze.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
     if (st.gelijk.length > 1 && !w.length) hint = `<b>Gelijkspel tussen ${esc(namen(st.gelijk))}: shoot-out!</b> Stel een snelle vraag. Wie het eerst goed antwoordt wint. Vink daarna de winnaar aan bij "Wint de pot".`;
     else if (w.length) hint = `<b>${esc(namen(w))}</b> ${w.length > 1 ? "delen" : "wint"} de pot (${euro(potTotaal(st))}). Pas het aan met "Wint de pot" als dat nodig is.`;
     else hint = "Er is geen winnaar aangevinkt: de pot blijft dan liggen voor de volgende ronde.";
-    if (!finale) knop("↺ Verbergen", () => { st.fase = "inzetten"; wijzig(); }, "knop stil");
+    if (!finale) knop("↺ Alles verbergen", allesVerbergen, "knop stil");
     knop("💰 Pot uitbetalen", betaalUit);
   } else if (fase === "uitbetaald") {
     const u = st.uitslag;
