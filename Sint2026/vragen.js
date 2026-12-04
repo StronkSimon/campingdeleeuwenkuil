@@ -27,7 +27,7 @@ const QUIZ = {
     { type: "wie", vraag: "Wie krijgt als eerste een flitsboete met de nieuwe Alfa?" },
     {
       type: "keuze",
-      vraag: "Wat staat er meestal aan in de auto?",
+      vraag: "Wat staat er aan als jullie samen in de auto zitten?",
       opties: ["Radio 2", "Qmusic", "Radio 538", "Een eigen playlist", "Een podcast", "Helemaal niks, heerlijk stil"],
     },
     {
@@ -35,10 +35,10 @@ const QUIZ = {
       vraag: "Jullie rijden samen in je Alfa's door Italië. Wat eten jullie als eerste?",
       opties: ["Pizza", "Pasta", "Risotto", "Lasagne", "Gelato", "Een espresso, meer niet"],
     },
-    { type: "open", vraag: "Welk woord roept de ander het vaakst achter het stuur?" },
-    { type: "open", vraag: "Wat ligt er altijd rond in de auto van de ander?" },
+    { type: "open", vraag: "Welk woord roept Geert het vaakst achter het stuur?" },
+    { type: "open", vraag: "Wat ligt er altijd rond in de auto van Annemarie?" },
     { type: "open", vraag: "Waar gaat jullie droom-roadtrip met twee Alfa's naartoe?" },
-    { type: "open", vraag: "Welke kleur heeft de Alfa van de ander precies?" },
-    { type: "open", vraag: "Als jullie Alfa's een naam zouden hebben, hoe zou die van de ander heten?" },
+    { type: "open", vraag: "Welke kleur heeft de nieuwe Alfa van Annemarie precies?" },
+    { type: "open", vraag: "Als de Alfa van Geert een naam zou hebben, hoe zou hij dan heten?" },
   ],
 };
