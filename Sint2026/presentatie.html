@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Presentatie · ANWB-Koppel Examen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  .tricolore { flex: 0 0 auto; }
+
+  /* ---------- Lobby ---------- */
+  #lobby { flex: 1; overflow: auto; padding: 48px 24px; }
+  #lobby .binnen { max-width: 640px; margin: 0 auto; }
+  #lobby h1 { font-size: 40px; margin: 14px 0 8px; }
+  #lobby p { color: var(--zacht); line-height: 1.55; }
+  .status { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 26px 0; }
+  .status div { padding: 18px; border-radius: 12px; background: rgba(251,243,228,.08); box-shadow: inset 0 0 0 2px rgba(251,243,228,.18); }
+  .status strong { display: block; font-size: 20px; margin-bottom: 4px; }
+  .status .ok { color: var(--geel); }
+  .status .nee { color: var(--zacht); }
+  .importeer { display: flex; gap: 10px; margin-top: 8px; }
+  .importeer input { flex: 1; min-width: 0; font: inherit; padding: 14px; border-radius: 10px; border: 0; background: rgba(251,243,228,.95); color: var(--rood-diep); }
+  .lobby-knoppen { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .toetsen { font-size: 13px; color: var(--zacht); margin-top: 28px; line-height: 1.8; }
+  kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(251,243,228,.15); }
+  .toast { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); background: var(--geel); color: var(--rood-diep); font-weight: 700; padding: 12px 18px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.3); z-index: 50; display: none; }
+
+  /* ---------- Slides ---------- */
+  #podium { flex: 1; display: none; position: relative; cursor: pointer; user-select: none; }
+  .slide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5vh 6vw; text-align: center; }
+
+  .hoek { position: absolute; top: 2.6vh; font-size: max(13px, 1.4vw); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--zacht); }
+  .hoek.links { left: 3vw; }
+  .hoek.rechts { right: 3vw; }
+  .hoek.rechts b { color: var(--geel); }
+
+  .intro-label { font-size: max(14px, 1.3vw); padding: .5em .9em; }
+  .intro-titel { font-size: min(9vw, 15vh); line-height: .98; margin: 3vh 0; }
+  .intro-titel em { color: var(--geel); }
+  .intro-namen { font-family: "Playfair Display", serif; font-style: italic; font-size: min(3.4vw, 6vh); color: var(--zacht); }
+  .intro-namen b { color: var(--creme); font-style: normal; }
+  .intro-sub { margin-top: 4vh; font-size: max(14px, 1.3vw); color: var(--zacht); }
+
+  .vraagnr { font-size: max(14px, 1.4vw); }
+  .vraag-groot { font-size: min(4.6vw, 8.5vh); line-height: 1.1; max-width: 22ch; margin: 2.5vh 0 5vh; text-wrap: balance; }
+
+  .kaarten { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; width: min(88vw, 150vh); }
+  .kaart { perspective: 1400px; height: min(30vh, 22vw); }
+  .kaart-binnen { position: relative; width: 100%; height: 100%; transition: transform .7s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
+  .kaart.open .kaart-binnen { transform: rotateY(180deg); }
+  .kant { position: absolute; inset: 0; border-radius: 2vh; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2vh 2vw; }
+  .kant.voor { background: rgba(251,243,228,.07); box-shadow: inset 0 0 0 3px rgba(251,243,228,.22); }
+  .kant.voor .vraagteken { font-family: "Playfair Display", serif; font-size: min(9vw, 13vh); color: rgba(251,243,228,.3); line-height: 1; }
+  .kant.achter { background: var(--creme); color: var(--rood-diep); transform: rotateY(180deg); box-shadow: 0 2vh 5vh rgba(0,0,0,.35); }
+  .naam { position: absolute; top: 1.8vh; left: 0; right: 0; font-size: max(13px, 1.25vw); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .kant.voor .naam { color: var(--zacht); }
+  .kant.achter .naam { color: var(--rood); }
+  .antwoord { font-family: "Playfair Display", serif; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; margin-top: 2vh; }
+
+  .oordeel { height: 13vh; margin-top: 4vh; display: flex; align-items: center; justify-content: center; gap: 1.5vw; }
+  .stempel { font-family: "Playfair Display", serif; font-weight: 800; font-size: min(6vw, 10vh); padding: .1em .5em; border-radius: .2em; transform: rotate(-4deg); animation: stempel .45s cubic-bezier(.2,1.6,.4,1) both; }
+  .stempel.match { background: var(--geel); color: var(--rood-diep); box-shadow: 0 1vh 4vh rgba(255,204,0,.35); }
+  .stempel.mis { background: transparent; color: var(--creme); box-shadow: inset 0 0 0 .08em var(--creme); }
+  @keyframes stempel { from { opacity: 0; transform: rotate(-4deg) scale(2.2); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
+  .beoordeel { font: inherit; font-weight: 700; font-size: max(15px, 1.5vw); padding: 1.6vh 2vw; border-radius: 1.4vh; border: 0; cursor: pointer; }
+  .beoordeel.ja { background: var(--geel); color: var(--rood-diep); }
+  .beoordeel.nee { background: transparent; color: var(--creme); box-shadow: inset 0 0 0 3px rgba(251,243,228,.4); }
+  .beoordeel kbd { margin-left: .5em; background: rgba(0,0,0,.12); }
+  .pulse { animation: pulse .5s ease 2; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+
+  .confetti { position: absolute; top: -5vh; font-size: 3.2vh; pointer-events: none; animation: val linear forwards; }
+  @keyframes val { to { transform: translateY(115vh) rotate(540deg); } }
+
+  .eind-score { font-family: "Playfair Display", serif; font-weight: 800; font-size: min(17vw, 30vh); line-height: 1; color: var(--geel); margin: 2vh 0; }
+  .eind-score small { font-size: .35em; color: var(--zacht); }
+  .eind-oordeel { font-size: min(4vw, 7vh); max-width: 24ch; line-height: 1.15; text-wrap: balance; }
+  .eind-sub { margin-top: 3vh; font-size: max(15px, 1.6vw); color: var(--zacht); max-width: 50ch; line-height: 1.5; }
+
+  .voetbalk { position: absolute; bottom: 2.2vh; left: 3vw; right: 3vw; display: flex; gap: .5vw; }
+  .voetbalk span { flex: 1; height: .7vh; border-radius: 99px; background: rgba(251,243,228,.15); }
+  .voetbalk span.m { background: var(--geel); }
+  .voetbalk span.x { background: rgba(251,243,228,.45); }
+  .voetbalk span.nu { box-shadow: 0 0 0 2px var(--creme); }
+</style>
+</head>
+<body>
+<div class="tricolore"><span></span><span></span><span></span></div>
+<div class="toast" id="toast"></div>
+
+<!-- ============ LOBBY (alleen voor jou) ============ -->
+<section id="lobby">
+  <div class="binnen">
+    <span class="label">Regiekamer van de Sint</span>
+    <h1>Presentatie</h1>
+    <p>Hier zie je welke antwoorden binnen zijn. Kregen ze de quiz op hun eigen telefoon gedaan? Open dan de link die ze je stuurden op deze laptop, of plak hem hieronder.</p>
+
+    <div class="status" id="status"></div>
+
+    <div class="importeer">
+      <input id="plakLink" placeholder="Plak hier een antwoordlink…">
+      <button class="knop secundair" id="importKnop">Toevoegen</button>
+    </div>
+
+    <div class="lobby-knoppen">
+      <button class="knop" id="startKnop">▶ Start presentatie</button>
+      <button class="knop secundair" id="wisScores">Scores opnieuw</button>
+      <button class="knop secundair" id="wisAlles">Alles wissen</button>
+    </div>
+
+    <div class="toetsen">
+      <kbd>→</kbd> / <kbd>spatie</kbd> / klik: volgende stap &nbsp;·&nbsp; <kbd>←</kbd> terug &nbsp;·&nbsp;
+      <kbd>M</kbd> match &nbsp;·&nbsp; <kbd>N</kbd> geen match &nbsp;·&nbsp; <kbd>F</kbd> volledig scherm &nbsp;·&nbsp; <kbd>Esc</kbd> terug naar hier
+    </div>
+  </div>
+</section>
+
+<!-- ============ PODIUM ============ -->
+<section id="podium"></section>
+
+<script src="vragen.js"></script>
+<script src="common.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const N = QUIZ.vragen.length;
+  const SCORE_KEY = OPSLAG_KEY + "-scores";
+
+  // ---------- Antwoorden importeren uit link ----------
+  function importeer(url) {
+    try {
+      const params = new URL(url, location.href).searchParams;
+      const van = params.get("van"), a = params.get("a");
+      if (!van || !a || !QUIZ.spelers[van]) return false;
+      const pakket = decodeer(a);
+      if (pakket.n !== N) { toast("Let op: aantal vragen klopt niet met deze link"); }
+      const data = laadAlles();
+      data[van] = { antwoorden: pakket.a, klaar: true, tijd: Date.now() };
+      bewaarAlles(data);
+      toast(`Antwoorden van ${QUIZ.spelers[van]} ontvangen ✓`);
+      return true;
+    } catch (e) {
+      toast("Deze link kon ik niet lezen");
+      return false;
+    }
+  }
+
+  function toast(t) {
+    const el = $("toast");
+    el.textContent = t;
+    el.style.display = "block";
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => (el.style.display = "none"), 3200);
+  }
+
+  if (location.search.includes("a=")) {
+    importeer(location.href);
+    history.replaceState(null, "", location.pathname);
+  }
+
+  // ---------- Lobby ----------
+  function bouwLobby() {
+    const data = laadAlles();
+    $("status").innerHTML = ["p1", "p2"].map((id) => {
+      const ok = data[id]?.klaar;
+      return `<div><strong>${esc(QUIZ.spelers[id])}</strong>${ok ? '<span class="ok">✓ Antwoorden binnen</span>' : '<span class="nee">Nog niets ontvangen</span>'}</div>`;
+    }).join("");
+  }
+
+  $("importKnop").onclick = () => {
+    if (importeer($("plakLink").value.trim())) { $("plakLink").value = ""; bouwLobby(); }
+  };
+  $("wisScores").onclick = () => { localStorage.removeItem(SCORE_KEY); toast("Scores gewist"); };
+  $("wisAlles").onclick = () => {
+    if (!confirm("Alle antwoorden en scores op deze laptop wissen?")) return;
+    localStorage.removeItem(OPSLAG_KEY); localStorage.removeItem(SCORE_KEY); bouwLobby();
+  };
+  $("startKnop").onclick = () => {
+    const data = laadAlles();
+    if (!(data.p1?.klaar && data.p2?.klaar) && !confirm("Nog niet alle antwoorden zijn binnen. Toch beginnen?")) return;
+    start();
+  };
+
+  // ---------- Presentatie-staat ----------
+  // Slides: 0 = intro, 1..N = vragen, N+1 = einde
+  let slide = 0, stap = 0;
+  let oordelen = {};
+  let A = {};
+
+  function laadScores() {
+    try { oordelen = JSON.parse(localStorage.getItem(SCORE_KEY)) || {}; } catch (e) { oordelen = {}; }
+  }
+  function bewaarScores() {
+    try { localStorage.setItem(SCORE_KEY, JSON.stringify(oordelen)); } catch (e) {}
+  }
+
+  function start() {
+    const data = laadAlles();
+    A = { p1: data.p1?.antwoorden || [], p2: data.p2?.antwoorden || [] };
+    laadScores();
+    slide = 0; stap = 0;
+    $("lobby").style.display = "none";
+    $("podium").style.display = "block";
+    render();
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+
+  function stopPresentatie() {
+    $("podium").style.display = "none";
+    $("lobby").style.display = "block";
+    bouwLobby();
+  }
+
+  function autoOordeel(i) {
+    const v = QUIZ.vragen[i];
+    const a = A.p1[i], b = A.p2[i];
+    if (!a || !b) return false;
+    if (v.type !== "open") return a === b;
+    return normaliseer(a) === normaliseer(b) ? true : null; // null = Sint beslist
+  }
+
+  function oordeelVan(i) {
+    if (oordelen[i] !== undefined) return oordelen[i];
+    return autoOordeel(i);
+  }
+
+  function score() {
+    let s = 0;
+    for (let i = 0; i < N; i++) if (oordelen[i] === true) s++;
+    return s;
+  }
+
+  // ---------- Renderen ----------
+  function voetbalk(huidig) {
+    let h = '<div class="voetbalk">';
+    for (let i = 0; i < N; i++) {
+      const o = oordelen[i];
+      h += `<span class="${o === true ? "m" : o === false ? "x" : ""}${i === huidig ? " nu" : ""}"></span>`;
+    }
+    return h + "</div>";
+  }
+
+  function hoeken(links) {
+    return `<div class="hoek links">${links}</div><div class="hoek rechts">Score <b>${score()}</b></div>`;
+  }
+
+  function antwoordGrootte(t) {
+    const l = String(t).length;
+    if (l <= 8) return "min(5.4vw, 9vh)";
+    if (l <= 18) return "min(4vw, 7vh)";
+    if (l <= 40) return "min(2.8vw, 5vh)";
+    return "min(2vw, 3.6vh)";
+  }
+
+  function kaart(id, i, open) {
+    const tekst = antwoordTekst(QUIZ.vragen[i], A[id][i]);
+    return `
+      <div class="kaart ${open ? "open" : ""}">
+        <div class="kaart-binnen">
+          <div class="kant voor"><div class="naam">${esc(QUIZ.spelers[id])}</div><div class="vraagteken">?</div></div>
+          <div class="kant achter"><div class="naam">${esc(QUIZ.spelers[id])}</div>
+            <div class="antwoord" style="font-size:${antwoordGrootte(tekst)}">${esc(tekst)}</div></div>
+        </div>
+      </div>`;
+  }
+
+  function render() {
+    const p = $("podium");
+
+    if (slide === 0) {
+      p.innerHTML = `<div class="slide">
+        <span class="label intro-label">Sinterklaas 2026</span>
+        <h1 class="intro-titel">Het Grote<br><em>ANWB-Koppel</em><br>Examen</h1>
+        <div class="intro-namen">met <b>${esc(QUIZ.spelers.p1)}</b> &amp; <b>${esc(QUIZ.spelers.p2)}</b></div>
+        <div class="intro-sub">Twee Alfa's, één koppel, ${N} vragen. Zeggen ze hetzelfde?</div>
+      </div>`;
+      return;
+    }
+
+    if (slide === N + 1) {
+      const s = score();
+      const pct = s / N;
+      let titel, sub;
+      if (pct >= 0.8) { titel = "Officieel ANWB-Koppel van het Jaar! 🏆"; sub = "Gouden Wegenwacht-status. Jullie rijden in perfecte formatie."; }
+      else if (pct >= 0.6) { titel = "Een prima koppel 🚗🚗"; sub = "Jullie gaan dezelfde kant op, al wordt er af en toe een afslag gemist."; }
+      else if (pct >= 0.4) { titel = "Tijd voor een APK 🔧"; sub = "Er rammelt hier en daar wat, maar met een kleine beurt rijden jullie weer als nieuw."; }
+      else { titel = "Pech onderweg! 🚨"; sub = "Bel de Wegenwacht maar. Gelukkig hebben jullie een abonnement."; }
+      p.innerHTML = `<div class="slide">
+        ${hoeken("Uitslag")}
+        <span class="label intro-label">Eindstand</span>
+        <div class="eind-score">${s}<small> / ${N}</small></div>
+        <h2 class="eind-oordeel">${titel}</h2>
+        <div class="eind-sub">${sub}</div>
+        ${voetbalk(-1)}
+      </div>`;
+      if (pct >= 0.6) confetti(80);
+      return;
+    }
+
+    const i = slide - 1;
+    const v = QUIZ.vragen[i];
+    let oordeelHtml = "";
+    if (stap >= 3) {
+      const o = oordeelVan(i);
+      if (o === true) oordeelHtml = `<div class="stempel match">MATCH!</div>`;
+      else if (o === false) oordeelHtml = `<div class="stempel mis">Geen match</div>`;
+      else oordeelHtml = `
+        <button class="beoordeel ja" data-oordeel="1">✓ Match<kbd>M</kbd></button>
+        <button class="beoordeel nee" data-oordeel="0">✗ Geen match<kbd>N</kbd></button>`;
+    }
+
+    p.innerHTML = `<div class="slide">
+      ${hoeken("ANWB-Koppel Examen")}
+      <span class="label vraagnr">Vraag ${i + 1} / ${N}</span>
+      <h2 class="vraag-groot">${esc(v.vraag)}</h2>
+      <div class="kaarten">${kaart("p1", i, stap >= 1)}${kaart("p2", i, stap >= 2)}</div>
+      <div class="oordeel" id="oordeel">${oordeelHtml}</div>
+      ${voetbalk(i)}
+    </div>`;
+
+    p.querySelectorAll("[data-oordeel]").forEach((b) => {
+      b.onclick = (e) => { e.stopPropagation(); beoordeel(b.dataset.oordeel === "1"); };
+    });
+  }
+
+  function beoordeel(match) {
+    if (slide < 1 || slide > N || stap < 3) return;
+    const i = slide - 1;
+    oordelen[i] = match;
+    bewaarScores();
+    render();
+    if (match) confetti(30);
+  }
+
+  function volgende() {
+    if (slide >= 1 && slide <= N) {
+      const i = slide - 1;
+      if (stap < 3) {
+        stap++;
+        if (stap === 3) {
+          const o = oordeelVan(i);
+          if (o !== null && oordelen[i] === undefined) { oordelen[i] = o; bewaarScores(); }
+          render();
+          if (o === true) confetti(30);
+          return;
+        }
+        render();
+        return;
+      }
+      if (oordeelVan(i) === null) {
+        document.querySelectorAll(".beoordeel").forEach((b) => { b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); });
+        return;
+      }
+    }
+    if (slide <= N) { slide++; stap = 0; render(); }
+  }
+
+  function vorige() {
+    if (slide >= 1 && slide <= N && stap > 0) { stap--; render(); return; }
+    if (slide > 0) {
+      slide--;
+      stap = slide >= 1 && slide <= N ? 3 : 0;
+      render();
+    }
+  }
+
+  function confetti(aantal) {
+    const p = $("podium");
+    const tekens = ["🎉", "🚗", "⭐", "🇮🇹", "🍝", "🎊", "🏁"];
+    for (let k = 0; k < aantal; k++) {
+      const el = document.createElement("div");
+      el.className = "confetti";
+      el.textContent = tekens[Math.floor(Math.random() * tekens.length)];
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.animationDuration = 2.2 + Math.random() * 2.2 + "s";
+      el.style.animationDelay = Math.random() * 0.6 + "s";
+      p.appendChild(el);
+      setTimeout(() => el.remove(), 5200);
+    }
+  }
+
+  // ---------- Bediening ----------
+  $("podium").addEventListener("click", volgende);
+  document.addEventListener("keydown", (e) => {
+    if ($("podium").style.display !== "block") return;
+    const k = e.key;
+    if (["ArrowRight", " ", "PageDown", "Enter"].includes(k)) { e.preventDefault(); volgende(); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); vorige(); }
+    else if (k === "m" || k === "M") beoordeel(true);
+    else if (k === "n" || k === "N") beoordeel(false);
+    else if (k === "f" || k === "F") {
+      if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
+    }
+    else if (k === "Escape" && !document.fullscreenElement) stopPresentatie();
+    else if (k === "Home") { slide = 0; stap = 0; render(); }
+  });
+
+  bouwLobby();
+</script>
+</body>
+</html>
