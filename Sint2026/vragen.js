@@ -30,7 +30,7 @@ const QUIZ = {
     { type: "wie", vraag: "Jullie gaan samen op pad. In wiens Alfa gaan jullie?" },
     { type: "wie", vraag: "Wie rijdt het langst door terwijl het tanklampje al brandt?" },
     { type: "wie", vraag: "Wie wast zijn of haar auto het vaakst?" },
-    { type: "wie", vraag: "Wie krijgt als eerste een flitsboete met de nieuwe Alfa?" },
+    { type: "wie", vraag: "Wie krijgt als eerste een flitsboete met de Alfa?" },
     {
       type: "keuze",
       vraag: "Wat staat er aan als jullie samen in de auto zitten?",
