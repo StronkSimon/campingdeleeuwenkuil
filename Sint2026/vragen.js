@@ -11,6 +11,12 @@
 // ============================================================
 
 const QUIZ = {
+  // Bij minimaal zoveel matches verschijnt na de uitslag het pakje-scherm
+  pakje: {
+    minScore: 8,
+    plek: "onder de eettafel",
+  },
+
   spelers: {
     p1: "Annemarie",
     p2: "Geert",

@@ -83,6 +83,12 @@
   .eind-oordeel { font-size: min(4vw, 7vh); max-width: 24ch; line-height: 1.15; text-wrap: balance; }
   .eind-sub { margin-top: 3vh; font-size: max(15px, 1.6vw); color: var(--zacht); max-width: 50ch; line-height: 1.5; }
 
+  .pakje-hint { margin-top: 4vh; font-size: max(15px, 1.5vw); font-weight: 700; color: var(--geel); animation: pulse 1.6s ease infinite; }
+  .pakje-icoon { font-size: min(14vw, 22vh); line-height: 1; margin-bottom: 3vh; animation: wiebel 1.2s ease-in-out infinite; }
+  @keyframes wiebel { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.06); } }
+  .pakje-titel { font-size: min(5vw, 9vh); margin: 4vh 0 2vh; }
+  .pakje-plek { font-family: "Playfair Display", serif; font-weight: 800; font-style: italic; font-size: min(8vw, 14vh); line-height: 1.05; color: var(--geel); animation: stempel .6s .5s cubic-bezier(.2,1.6,.4,1) both; }
+
   .voetbalk { position: absolute; bottom: 2.2vh; left: 3vw; right: 3vw; display: flex; gap: .5vw; }
   .voetbalk span { flex: 1; height: .7vh; border-radius: 99px; background: rgba(251,243,228,.15); }
   .voetbalk span.m { background: var(--geel); }
@@ -116,7 +122,7 @@
 
     <div class="toetsen">
       <kbd>→</kbd> / <kbd>spatie</kbd> / klik: volgende stap &nbsp;·&nbsp; <kbd>←</kbd> terug &nbsp;·&nbsp;
-      <kbd>M</kbd> match &nbsp;·&nbsp; <kbd>N</kbd> geen match &nbsp;·&nbsp; <kbd>F</kbd> volledig scherm &nbsp;·&nbsp; <kbd>Esc</kbd> terug naar hier
+      <kbd>M</kbd> match &nbsp;·&nbsp; <kbd>N</kbd> geen match &nbsp;·&nbsp; <kbd>F</kbd> volledig scherm &nbsp;·&nbsp; <kbd>P</kbd> pakje-scherm (noodknop) &nbsp;·&nbsp; <kbd>Esc</kbd> terug naar hier
     </div>
   </div>
 </section>
@@ -286,9 +292,10 @@
       const s = score();
       const pct = s / N;
       let titel, sub;
+      const genoeg = s >= QUIZ.pakje.minScore;
       if (pct >= 0.8) { titel = "Officieel ANWB-Koppel van het Jaar! 🏆"; sub = "Gouden Wegenwacht-status. Jullie rijden in perfecte formatie."; }
-      else if (pct >= 0.6) { titel = "Een prima koppel 🚗🚗"; sub = "Jullie gaan dezelfde kant op, al wordt er af en toe een afslag gemist."; }
-      else if (pct >= 0.4) { titel = "Tijd voor een APK 🔧"; sub = "Er rammelt hier en daar wat, maar met een kleine beurt rijden jullie weer als nieuw."; }
+      else if (genoeg) { titel = "Een prima koppel 🚗🚗"; sub = "Jullie gaan dezelfde kant op, al wordt er af en toe een afslag gemist."; }
+      else if (pct >= 0.33) { titel = "Tijd voor een APK 🔧"; sub = "Er rammelt hier en daar wat, maar met een kleine beurt rijden jullie weer als nieuw."; }
       else { titel = "Pech onderweg! 🚨"; sub = "Bel de Wegenwacht maar. Gelukkig hebben jullie een abonnement."; }
       p.innerHTML = `<div class="slide">
         ${hoeken("Uitslag")}
@@ -296,9 +303,21 @@
         <div class="eind-score">${s}<small> / ${N}</small></div>
         <h2 class="eind-oordeel">${titel}</h2>
         <div class="eind-sub">${sub}</div>
+        ${genoeg ? '<div class="pakje-hint">Klik verder… de Sint heeft nog iets voor jullie 🎁</div>' : ""}
         ${voetbalk(-1)}
       </div>`;
-      if (pct >= 0.6) confetti(80);
+      if (genoeg) confetti(80);
+      return;
+    }
+
+    if (slide === N + 2) {
+      p.innerHTML = `<div class="slide">
+        <div class="pakje-icoon">🎁</div>
+        <span class="label intro-label">Geslaagd voor het examen!</span>
+        <h1 class="pakje-titel">${esc(QUIZ.spelers.p1)}, je pakje ligt…</h1>
+        <div class="pakje-plek">${esc(QUIZ.pakje.plek)}!</div>
+      </div>`;
+      confetti(120);
       return;
     }
 
@@ -357,7 +376,8 @@
         return;
       }
     }
-    if (slide <= N) { slide++; stap = 0; render(); }
+    if (slide <= N) { slide++; stap = 0; render(); return; }
+    if (slide === N + 1 && score() >= QUIZ.pakje.minScore) { slide = N + 2; render(); }
   }
 
   function vorige() {
@@ -397,6 +417,7 @@
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
     }
     else if (k === "Escape" && !document.fullscreenElement) stopPresentatie();
+    else if (k === "p" || k === "P") { slide = N + 2; stap = 0; render(); }
     else if (k === "Home") { slide = 0; stap = 0; render(); }
   });
 
