@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#063220">
+<title>Met het Mes op Tafel · Speler</title>
+<link rel="icon" href="../myfavicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,800;1,800;1,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mes.css">
+<style>
+  main {
+    max-width: 520px; margin: 0 auto; min-height: 100svh;
+    padding: calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column;
+  }
+  .kop { display: flex; justify-content: center; padding: 6px 0 18px; }
+  .scherm { display: none; flex: 1; flex-direction: column; }
+  .scherm.actief { display: flex; animation: in .3s ease both; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  h1 { font-size: 34px; margin: 10px 0 8px; }
+  p.uitleg { color: var(--zacht); line-height: 1.5; margin: 0 0 20px; }
+
+  .code-veld {
+    width: 100%; font: inherit; text-align: center;
+    font-family: "Bebas Neue", Impact, sans-serif; font-size: 44px; letter-spacing: .25em;
+    padding: 12px; border-radius: 12px; border: 0; margin-bottom: 14px;
+    background: var(--creme); color: var(--inkt);
+  }
+
+  .keuzes { display: grid; gap: 12px; margin: 8px 0 18px; }
+  .keuzes button {
+    font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; text-align: left;
+    padding: 20px; border-radius: 14px; border: 0; color: var(--creme);
+    background: rgba(10,6,3,.45); box-shadow: inset 0 0 0 2px rgba(224,176,74,.45);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .keuzes button small { font-size: 13px; font-weight: 600; color: var(--zacht); }
+  .status-regel { font-size: 14px; color: var(--zacht); display: flex; align-items: center; gap: 8px; }
+  .linkknop { background: none; border: 0; color: var(--zacht); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 8px 0; }
+
+  /* spel */
+  .spelkop {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
+    padding: 14px 16px; border-radius: 14px;
+    background: rgba(10,6,3,.5); box-shadow: inset 0 0 0 1.5px var(--lijn);
+  }
+  .spelkop strong { display: block; font-size: 24px; font-family: "Playfair Display", serif; font-weight: 800; }
+  .spelkop .geld { text-align: right; }
+  .spelkop .geld b { display: block; font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; font-size: 40px; line-height: .95; color: var(--goud-licht); }
+  .spelkop .geld .inzet { font-size: 13px; color: var(--zacht); }
+
+  .rondebalk { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 10px; }
+  .rondebalk .ronde { font-family: "Bebas Neue", Impact, sans-serif; font-size: 28px; letter-spacing: .06em; }
+  .rondebalk .pot { font-size: 15px; color: var(--zacht); }
+  .rondebalk .pot b { font-family: "Bebas Neue", Impact, sans-serif; font-size: 26px; font-weight: 400; color: var(--goud-licht); margin-left: 4px; }
+
+  .melding {
+    font-size: 15px; line-height: 1.45; padding: 12px 14px; border-radius: 10px; margin-bottom: 14px;
+    background: rgba(224,176,74,.14); box-shadow: inset 3px 0 0 var(--goud);
+  }
+  .melding.winst { background: rgba(224,176,74,.3); font-weight: 800; font-size: 18px; }
+
+  .velden { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .velden .vak { padding: 8px 12px 8px 10px; }
+  .velden input {
+    flex: 1; min-width: 0; font: inherit; font-size: 20px; font-weight: 700;
+    padding: 12px 4px; border: 0; background: transparent; color: var(--creme); outline: none;
+  }
+  .velden input::placeholder { color: rgba(246,236,216,.35); font-weight: 500; }
+  .velden .vak:focus-within { box-shadow: inset 0 0 0 2px var(--goud-licht), 0 0 0 4px rgba(224,176,74,.18); }
+  .velden input:disabled { -webkit-text-fill-color: var(--creme); opacity: 1; }
+  .velden.vast .vak:not(.goed):not(.fout) { box-shadow: inset 0 0 0 2px rgba(246,236,216,.2); }
+
+  .gepast-label {
+    display: none; text-align: center; margin-top: 14px;
+    font-family: "Bebas Neue", Impact, sans-serif; font-size: 30px; letter-spacing: .12em; color: var(--fout-licht);
+  }
+  .gepast .gepast-label { display: block; }
+  .gepast .velden { opacity: .55; }
+
+  .voet { margin-top: auto; padding-top: 22px; display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body class="laken">
+<main>
+  <div class="kop" id="logo"></div>
+
+  <section class="scherm" id="s-code">
+    <h1>Doe mee</h1>
+    <p class="uitleg">Vul de spelcode in die op de tv of bij de host staat.</p>
+    <input class="code-veld" id="codeVeld" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="CODE">
+    <button class="knop groot vol" id="codeKnop">Verder</button>
+  </section>
+
+  <section class="scherm" id="s-kies">
+    <h1>Wie ben jij?</h1>
+    <p class="uitleg">Kies je naam. Je speelt de hele avond op deze telefoon.</p>
+    <div class="keuzes" id="keuzes"></div>
+    <div class="status-regel"><span class="stip" id="stipKies"></span><span id="statusKies">Verbinden…</span></div>
+    <button class="linkknop" id="andereCode">Andere code invullen</button>
+  </section>
+
+  <section class="scherm" id="s-spel">
+    <div class="spelkop">
+      <div><span class="label">Speler</span><strong id="mijnNaam"></strong></div>
+      <div class="geld"><span class="label">Saldo</span><b id="mijnSaldo"></b><span class="inzet" id="mijnInzet"></span></div>
+    </div>
+    <div class="rondebalk">
+      <span class="ronde" id="ronde"></span>
+      <span class="pot">Pot <b id="pot"></b></span>
+    </div>
+    <div class="melding" id="melding"></div>
+    <div id="speelvlak">
+      <ol class="velden" id="velden"></ol>
+      <div class="gepast-label">Gepast</div>
+    </div>
+    <div class="voet">
+      <div class="status-regel"><span class="stip" id="stipSpel"></span><span id="statusSpel"></span></div>
+      <button class="linkknop" id="wissel">Wissel speler</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+<script src="mes.js"></script>
+<script>
+"use strict";
+document.getElementById("logo").innerHTML = MES_LOGO.replace('class="logo"', 'class="logo klein"');
+
+const OPSLAG = "mhmot-speler";
+const dev = apparaatId();
+let mij = lees(OPSLAG, {}) || {};
+let st = null, laatsteV = 0, kanaal = null, verzendTimer = null, pingTimer = null, laatsteSeq = 0, geenStaatTimer = null;
+
+const $ = (id) => document.getElementById(id);
+function opslaan() { bewaar(OPSLAG, mij); }
+
+function toon(id) {
+  document.querySelectorAll(".scherm").forEach((s) => s.classList.toggle("actief", s.id === id));
+}
+
+// ---------- Velden één keer opbouwen ----------
+const velden = [];
+for (let k = 0; k < MES.VRAGEN; k++) {
+  const li = document.createElement("li");
+  li.className = "vak";
+  li.innerHTML = `<span class="nr">${k + 1}</span><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="Antwoord ${k + 1}"><span class="teken"></span>`;
+  const inp = li.querySelector("input");
+  inp.addEventListener("input", () => {
+    if (!mij.antw) mij.antw = ["", "", "", ""];
+    mij.antw[k] = inp.value;
+    opslaan();
+    clearTimeout(verzendTimer);
+    verzendTimer = setTimeout(stuurAntwoorden, 150);
+  });
+  inp.addEventListener("blur", stuurAntwoorden);
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); (velden[k + 1] ? velden[k + 1].inp.focus() : inp.blur()); }
+  });
+  $("velden").appendChild(li);
+  velden.push({ li, inp });
+}
+
+// ---------- Verbinding ----------
+function start(code) {
+  code = schoonCode(code);
+  if (!code) { toon("s-code"); return; }
+  if (mij.code !== code) mij = { code };
+  opslaan();
+  history.replaceState(null, "", "?c=" + code);
+  if (kanaal) location.reload();
+  kanaal = new Kanaal(code, {
+    onBericht,
+    onStatus: toonStatus,
+    onVerbonden: () => {
+      kanaal.stuur("vraag", { dev });
+      if (mij.stoel != null) stuurAntwoorden();
+    },
+  });
+  kanaal.stuur("vraag", { dev });
+  clearInterval(pingTimer);
+  pingTimer = setInterval(() => { if (mij.stoel != null) kanaal.stuur("ping/" + mij.stoel, { dev, t: Date.now() }); }, 4000);
+  clearTimeout(geenStaatTimer);
+  geenStaatTimer = setTimeout(() => { if (!st) { $("statusKies").textContent = "Nog geen spel gevonden met code " + code + ". Klopt de code, en staat de host-laptop aan?"; } }, 8000);
+  render();
+}
+
+function toonStatus(s) {
+  const t = statusTekst(s);
+  for (const n of ["Kies", "Spel"]) {
+    $("stip" + n).className = "stip " + t.klasse;
+  }
+  if (st || t.klasse !== "aan") $("statusKies").textContent = t.tekst;
+  else $("statusKies").textContent = "Verbonden, wachten op de host…";
+  $("statusSpel").textContent = t.tekst;
+}
+
+function onBericht(sub, d) {
+  if (sub !== "state" || !d || !Array.isArray(d.spelers)) return;
+  if (d.code && d.code !== mij.code) return;
+  if (typeof d.v === "number" && d.v < laatsteV) return;
+  laatsteV = d.v || 0;
+  st = d;
+  verwerk();
+}
+
+function stuurAntwoorden() {
+  if (!kanaal || mij.stoel == null || !st || st.fase !== "invullen") return;
+  laatsteSeq = Math.max(laatsteSeq + 1, Date.now());
+  kanaal.stuur("p/" + mij.stoel, { dev, ronde: mij.ronde, antw: mij.antw || ["", "", "", ""], seq: laatsteSeq }, true);
+}
+
+function verwerk() {
+  if (mij.stoel != null && st) {
+    const host = st.spelers[mij.stoel];
+    const hostAntw = (host && host.antw) || ["", "", "", ""];
+    const lokaalLeeg = !(mij.antw || []).some((x) => x && x.trim());
+    if (mij.ronde !== st.ronde) {
+      mij.ronde = st.ronde;
+      mij.antw = hostAntw.slice();
+    } else if (st.fase !== "invullen" || lokaalLeeg) {
+      mij.antw = hostAntw.slice();
+    }
+    opslaan();
+  }
+  render();
+}
+
+// ---------- Weergave ----------
+function render() {
+  if (!mij.code) { toon("s-code"); return; }
+  if (mij.stoel == null || !st) { renderKies(); toon("s-kies"); return; }
+  toon("s-spel");
+
+  const ik = st.spelers[mij.stoel];
+  const fase = st.fase;
+  $("mijnNaam").textContent = ik.naam;
+  $("mijnSaldo").textContent = euro(ik.saldo - (ik.inzet || 0));
+  $("mijnInzet").textContent = ik.inzet ? "Inzet " + euro(ik.inzet) : "";
+  $("ronde").textContent = st.ronde > 0 ? "Ronde " + st.ronde : "Nog niet begonnen";
+  $("pot").textContent = euro(potTotaal(st));
+
+  const onthuld = isOnthuld(st);
+  const invullen = fase === "invullen";
+  $("velden").classList.toggle("vast", !invullen);
+  $("speelvlak").classList.toggle("gepast", !!ik.gepast);
+
+  velden.forEach(({ li, inp }, k) => {
+    const waarde = (mij.antw && mij.antw[k]) || "";
+    if (document.activeElement !== inp || !invullen) inp.value = waarde;
+    inp.disabled = !invullen;
+    inp.placeholder = invullen ? "Antwoord " + (k + 1) : (fase === "lobby" ? "" : "—");
+    const o = onthuld ? ik.oordeel[k] : null;
+    li.classList.toggle("goed", o === true);
+    li.classList.toggle("fout", o === false);
+    li.querySelector(".teken").textContent = o === true ? "✓" : o === false ? "✗" : "";
+  });
+
+  const m = $("melding");
+  m.classList.remove("winst");
+  if (fase === "lobby") m.textContent = "Even wachten: de host start zo de eerste ronde.";
+  else if (fase === "invullen") m.textContent = "Luister naar de vragen en vul je antwoorden in. Alles wordt meteen doorgestuurd.";
+  else if (fase === "inzetten") m.textContent = ik.gepast ? "Je hebt gepast deze ronde." : "🔒 Je antwoorden staan vast. Tijd om in te zetten!";
+  else if (fase === "onthuld") m.textContent = `Je hebt ${aantalGoed(ik)} van de ${MES.VRAGEN} goed.`;
+  else if (fase === "uitbetaald") {
+    const u = st.uitslag || { winnaars: [] };
+    if (u.winnaars.includes(mij.stoel)) {
+      m.textContent = `🏆 Jij wint ${euro(u.bedrag)}!`;
+      m.classList.add("winst");
+    } else if (u.winnaars.length) {
+      m.textContent = u.winnaars.map((i) => st.spelers[i].naam).join(" en ") + " " + (u.winnaars.length > 1 ? "winnen" : "wint") + " de pot. Op naar de volgende ronde!";
+    } else {
+      m.textContent = "Niemand wint deze pot: het geld blijft op tafel liggen.";
+    }
+  }
+}
+
+function renderKies() {
+  const doos = $("keuzes");
+  if (!st) { doos.innerHTML = ""; return; }
+  doos.innerHTML = st.spelers.map((s, i) =>
+    `<button data-i="${i}">${esc(s.naam)} <small>${s.online ? "al verbonden" : ""}</small></button>`).join("");
+  doos.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    mij.stoel = +b.dataset.i;
+    mij.ronde = null;
+    mij.antw = null;
+    opslaan();
+    kanaal.stuur("ping/" + mij.stoel, { dev, t: Date.now() });
+    verwerk();
+  }));
+}
+
+// ---------- Knoppen ----------
+$("codeKnop").addEventListener("click", () => start($("codeVeld").value));
+$("codeVeld").addEventListener("keydown", (e) => { if (e.key === "Enter") start($("codeVeld").value); });
+$("andereCode").addEventListener("click", () => { mij = {}; opslaan(); location.href = location.pathname; });
+$("wissel").addEventListener("click", () => { mij.stoel = null; mij.antw = null; opslaan(); render(); });
+
+const urlCode = schoonCode(new URLSearchParams(location.search).get("c"));
+if (urlCode) start(urlCode);
+else if (mij.code) start(mij.code);
+else toon("s-code");
+</script>
+</body>
+</html>

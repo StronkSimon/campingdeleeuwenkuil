@@ -1,0 +1,137 @@
+/* Met het Mes op Tafel — bruine kroeg, groen laken, messing */
+:root {
+  --hout: #2b170c;
+  --hout-licht: #5a321a;
+  --hout-donker: #120904;
+  --vilt: #0e5b3a;
+  --vilt-donker: #063220;
+  --goud: #e0b04a;
+  --goud-licht: #f7da92;
+  --creme: #f6ecd8;
+  --zacht: rgba(246, 236, 216, 0.68);
+  --lijn: rgba(246, 236, 216, 0.16);
+  --goed: #22a85a;
+  --goed-licht: #4fe08c;
+  --fout: #d23a2c;
+  --fout-licht: #ff6f5e;
+  --inkt: #1c0f07;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  color: var(--creme);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--hout-donker);
+}
+
+body.kroeg {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgba(255, 196, 110, 0.13), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 140px),
+    linear-gradient(180deg, #3a1f0f 0%, var(--hout) 40%, var(--hout-donker) 100%);
+  background-attachment: fixed;
+}
+
+body.laken {
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 20%, #18784d 0%, var(--vilt) 40%, var(--vilt-donker) 100%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3, .serif {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 800;
+  margin: 0;
+}
+
+.cijfer {
+  font-family: "Bebas Neue", "Oswald", Impact, sans-serif;
+  letter-spacing: 0.03em;
+  font-weight: 400;
+}
+
+/* ---------- Logo ---------- */
+.logo { display: inline-flex; align-items: center; gap: 14px; }
+.logo-mes { width: 120px; height: auto; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+.logo-tekst {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 900;
+  color: var(--goud-licht);
+  text-shadow: 0 2px 0 #7a4a12, 0 6px 14px rgba(0,0,0,.55);
+  white-space: nowrap;
+}
+.logo-tekst small { font-size: .55em; font-weight: 800; color: var(--creme); }
+.logo-tekst b { font-size: 1em; font-weight: 900; color: var(--goud); }
+.logo { font-size: 30px; }
+.logo.klein { font-size: 22px; gap: 10px; }
+.logo.klein .logo-mes { width: 80px; }
+
+/* ---------- Knoppen ---------- */
+.knop {
+  appearance: none; border: 0; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 16px;
+  padding: 13px 20px; border-radius: 10px;
+  color: var(--inkt);
+  background: linear-gradient(180deg, var(--goud-licht), var(--goud) 60%, #b9862a);
+  box-shadow: 0 2px 0 #7a5212, 0 6px 14px rgba(0,0,0,.35);
+  transition: transform .08s, filter .15s, opacity .15s;
+}
+.knop:hover { filter: brightness(1.06); }
+.knop:active { transform: translateY(1px); }
+.knop:disabled { opacity: .4; cursor: default; }
+.knop.groot { font-size: 19px; padding: 16px 26px; }
+.knop.vol { width: 100%; }
+.knop.stil {
+  color: var(--creme);
+  background: rgba(246,236,216,.08);
+  box-shadow: inset 0 0 0 1.5px var(--lijn);
+}
+.knop.stil:hover { background: rgba(246,236,216,.14); }
+.knop.rood { color: #fff; background: linear-gradient(180deg, #e2554a, var(--fout)); box-shadow: 0 2px 0 #7d1810; }
+
+.label {
+  display: inline-block;
+  font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--zacht);
+}
+
+.stip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #777; vertical-align: middle; }
+.stip.aan { background: var(--goed-licht); box-shadow: 0 0 8px var(--goed-licht); }
+.stip.bezig { background: var(--goud); animation: knipper 1s infinite; }
+.stip.uit { background: var(--fout-licht); }
+@keyframes knipper { 50% { opacity: .3; } }
+
+/* ---------- Antwoordvakjes (gedeeld) ---------- */
+.vak {
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  border-radius: 12px;
+  background: rgba(10, 6, 3, .55);
+  box-shadow: inset 0 0 0 2px rgba(224,176,74,.35);
+  transition: background-color .45s ease, box-shadow .45s ease, transform .45s ease;
+}
+.vak .nr {
+  flex: 0 0 auto;
+  display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 50%;
+  font-family: "Bebas Neue", Impact, sans-serif; font-size: 22px;
+  color: var(--inkt); background: var(--goud);
+}
+.vak.goed { background: var(--goed); box-shadow: inset 0 0 0 2px var(--goed-licht), 0 0 24px rgba(79,224,140,.35); }
+.vak.fout { background: var(--fout); box-shadow: inset 0 0 0 2px var(--fout-licht), 0 0 24px rgba(255,111,94,.3); }
+.vak.goed .nr, .vak.fout .nr { background: rgba(255,255,255,.92); }
+.vak .teken { margin-left: auto; font-weight: 900; font-size: 1.1em; opacity: 0; transition: opacity .3s; }
+.vak.goed .teken, .vak.fout .teken { opacity: 1; }
+
+dialog {
+  border: 0; border-radius: 16px; padding: 0;
+  color: var(--creme);
+  background: linear-gradient(180deg, #3a1f0f, #1d0f07);
+  box-shadow: 0 0 0 2px var(--goud), 0 30px 80px rgba(0,0,0,.7);
+  max-width: min(560px, 94vw);
+}
+dialog::backdrop { background: rgba(0,0,0,.65); }

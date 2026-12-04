@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Met het Mes op Tafel · Host</title>
+<link rel="icon" href="../myfavicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,800;1,800;1,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mes.css">
+<style>
+  html, body { height: 100%; overflow-x: hidden; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+
+  .topbalk {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 12px 22px; background: rgba(0,0,0,.35); border-bottom: 2px solid rgba(224,176,74,.4);
+  }
+  .topbalk .logo { font-size: 24px; }
+  .topbalk .logo-mes { width: 90px; }
+  .code { font-size: 14px; color: var(--zacht); }
+  .code b { font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; font-size: 30px; letter-spacing: .14em; color: var(--goud-licht); margin-left: 6px; vertical-align: -3px; }
+  .verb { font-size: 13px; color: var(--zacht); display: flex; align-items: center; gap: 7px; }
+  .topbalk .rechts { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .topbalk .knop { font-size: 14px; padding: 10px 14px; }
+
+  .tafel { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 20px 22px; align-items: start; }
+
+  .hs {
+    display: flex; flex-direction: column; gap: 12px; min-width: 0;
+    padding: 16px; border-radius: 18px;
+    background: radial-gradient(ellipse at 50% 0%, #15724a, var(--vilt) 50%, var(--vilt-donker));
+    box-shadow: inset 0 0 0 3px #6b3d1c, inset 0 0 0 6px #2b170c, 0 14px 30px rgba(0,0,0,.45);
+  }
+  .hs.gepast { filter: saturate(.35) brightness(.8); }
+  .hs.winnaar { box-shadow: inset 0 0 0 3px var(--goud), inset 0 0 0 6px #2b170c, 0 0 34px rgba(224,176,74,.55); }
+
+  .hs-kop { display: flex; align-items: center; gap: 10px; }
+  .hs-kop input {
+    flex: 1; min-width: 0; font: inherit; font-family: "Playfair Display", serif; font-weight: 800; font-size: 24px;
+    background: transparent; border: 0; border-bottom: 1.5px dashed transparent; color: var(--creme); padding: 2px 0;
+  }
+  .hs-kop input:hover, .hs-kop input:focus { border-bottom-color: var(--lijn); outline: none; }
+  .hs-kop .online { font-size: 12px; color: var(--zacht); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+
+  .hs-geld { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hs-geld > div { background: rgba(0,0,0,.35); border-radius: 10px; padding: 8px 12px; }
+  .hs-geld b { display: block; font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; font-size: 34px; line-height: 1; color: var(--goud-licht); }
+  .hs-geld .inzetbedrag { color: var(--creme); }
+
+  .hs-inzet { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .hs-inzet button {
+    font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+    padding: 7px 9px; border-radius: 7px; border: 0;
+    color: var(--creme); background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1.5px var(--lijn);
+  }
+  .hs-inzet button:hover { background: rgba(0,0,0,.55); }
+  .hs-inzet button.aan { background: var(--fout); box-shadow: none; }
+  .hs-inzet input {
+    width: 74px; font: inherit; font-weight: 800; font-size: 15px; text-align: center;
+    padding: 6px; border-radius: 7px; border: 0; background: var(--creme); color: var(--inkt);
+  }
+  .hs-inzet .spacer { flex: 1; }
+
+  .hs-antw { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hs-antw .vak { padding: 6px 6px 6px 8px; gap: 8px; }
+  .hs-antw .vak .nr { width: 28px; height: 28px; font-size: 19px; }
+  .hs-antw input {
+    flex: 1; min-width: 0; font: inherit; font-size: 17px; font-weight: 700;
+    background: transparent; border: 0; color: var(--creme); padding: 6px 2px; outline: none;
+  }
+  .oordeel { display: flex; gap: 5px; }
+  .oordeel button {
+    width: 38px; height: 34px; border-radius: 8px; border: 0; cursor: pointer;
+    font-size: 18px; font-weight: 900; color: var(--creme);
+    background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1.5px var(--lijn);
+  }
+  .oordeel button.g.aan { background: var(--goed); box-shadow: inset 0 0 0 2px var(--goed-licht); }
+  .oordeel button.f.aan { background: var(--fout); box-shadow: inset 0 0 0 2px var(--fout-licht); }
+  /* voor doorvoeren: zachte markering, zodat je ziet dat het nog geheim is */
+  .vak.markeer-g { box-shadow: inset 0 0 0 2px var(--goed-licht); }
+  .vak.markeer-f { box-shadow: inset 0 0 0 2px var(--fout-licht); }
+
+  .hs-voet { display: flex; justify-content: space-between; align-items: center; min-height: 34px; }
+  .hs-score { font-family: "Bebas Neue", Impact, sans-serif; font-size: 24px; letter-spacing: .04em; }
+  .hs-win { display: none; align-items: center; gap: 8px; font-weight: 800; cursor: pointer; padding: 6px 10px; border-radius: 8px; background: rgba(0,0,0,.35); }
+  .hs-win input { width: 18px; height: 18px; accent-color: var(--goud); }
+  .kan-kiezen .hs-win { display: flex; }
+
+  .actiebalk {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 22px; background: rgba(0,0,0,.45); border-top: 2px solid rgba(224,176,74,.4);
+    position: sticky; bottom: 0;
+  }
+  .actiebalk .potdoos { display: flex; align-items: baseline; gap: 10px; }
+  .actiebalk .potdoos b { font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; font-size: 44px; line-height: 1; color: var(--goud-licht); }
+  .actiebalk .ronde { font-family: "Bebas Neue", Impact, sans-serif; font-size: 26px; letter-spacing: .05em; }
+  .actiebalk .hint { flex: 1; min-width: 200px; color: var(--zacht); font-size: 14px; line-height: 1.4; }
+  .actiebalk .knoppen { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .dlg-binnen { padding: 24px; }
+  .dlg-binnen h2 { font-size: 26px; margin-bottom: 14px; }
+  .dlg-binnen p { color: var(--zacht); line-height: 1.5; }
+  .dlg-binnen .rij { display: flex; gap: 10px; align-items: center; margin: 10px 0; }
+  .dlg-binnen .rij label { flex: 1; }
+  .dlg-binnen input[type=number], .dlg-binnen input[type=text] { width: 130px; font: inherit; padding: 8px 10px; border-radius: 8px; border: 0; background: var(--creme); color: var(--inkt); }
+  .dlg-knoppen { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+  .qr { background: #fff; border-radius: 12px; padding: 10px; width: 240px; margin: 10px auto; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .link { word-break: break-all; font-weight: 700; color: var(--goud-licht); text-align: center; }
+  hr { border: 0; border-top: 1px solid var(--lijn); margin: 20px 0; }
+
+  @media (max-width: 1000px) { .tafel { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="kroeg">
+
+<header class="topbalk">
+  <div id="logo"></div>
+  <div class="code">Spelcode <b id="code"></b></div>
+  <div class="verb"><span class="stip" id="stip"></span><span id="verbTekst"></span></div>
+  <div class="rechts">
+    <button class="knop" id="tvKnop">📺 Tv-scherm openen</button>
+    <button class="knop stil" id="linkKnop">📱 Spelerslink</button>
+    <button class="knop stil" id="instKnop">⚙︎ Instellingen</button>
+  </div>
+</header>
+
+<section class="tafel" id="tafel"></section>
+
+<footer class="actiebalk">
+  <div>
+    <div class="label" id="faseLabel"></div>
+    <div class="ronde" id="rondeLabel"></div>
+  </div>
+  <div class="potdoos"><span class="label">Pot</span><b id="pot"></b></div>
+  <div class="hint" id="hint"></div>
+  <div class="knoppen" id="knoppen"></div>
+</footer>
+
+<dialog id="dlgLink">
+  <div class="dlg-binnen">
+    <h2>Spelers laten meedoen</h2>
+    <p>Laat de spelers deze QR-code scannen, of de link openen en hun naam kiezen.</p>
+    <div class="qr" id="qr"></div>
+    <p class="link" id="linkTekst"></p>
+    <div class="dlg-knoppen"><button class="knop" data-sluit>Sluiten</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgInst">
+  <div class="dlg-binnen">
+    <h2>Instellingen</h2>
+    <div class="rij"><label for="toonLive">Antwoorden live op tv tonen tijdens het invullen</label><input type="checkbox" id="toonLive" style="width:22px;height:22px;accent-color:var(--goud)"></div>
+    <p style="font-size:13px;margin-top:0">Uitzetten is handig als de spelers zelf de tv kunnen zien. Het publiek ziet dan pas antwoorden zodra jij ze vastzet.</p>
+    <hr>
+    <h3 style="font-size:18px;margin-bottom:6px">Saldo corrigeren</h3>
+    <div id="saldoRijen"></div>
+    <div class="rij"><label for="potVeld">Pot (overgebleven van vorige ronde)</label><input type="number" id="potVeld" step="10"></div>
+    <hr>
+    <h3 style="font-size:18px;margin-bottom:6px">Nieuw spel</h3>
+    <div class="rij"><label for="startgeld">Startgeld per speler</label><input type="number" id="startgeld" step="50" min="0"></div>
+    <p style="font-size:13px">Een nieuw spel krijgt een nieuwe code. De namen blijven staan, en alle saldo's gaan terug naar het startgeld.</p>
+    <div class="dlg-knoppen">
+      <button class="knop rood" id="nieuwSpel">Nieuw spel beginnen</button>
+      <button class="knop stil" id="bewaarInst">Opslaan &amp; sluiten</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="mes.js"></script>
+<script>
+"use strict";
+document.getElementById("logo").innerHTML = MES_LOGO;
+const $ = (id) => document.getElementById(id);
+
+const OPSLAG = "mhmot-host";
+const leeg4 = () => Array(MES.VRAGEN).fill("");
+const null4 = () => Array(MES.VRAGEN).fill(null);
+
+function nieuweStaat(namen, startgeld) {
+  startgeld = startgeld ?? MES.STARTGELD;
+  return {
+    versie: 1,
+    code: maakCode(),
+    v: Date.now(),
+    fase: "lobby",
+    ronde: 0,
+    pot: 0,
+    toonLive: true,
+    startgeld,
+    spelers: Array.from({ length: MES.SPELERS }, (_, i) => ({
+      naam: (namen && namen[i]) || "Speler " + (i + 1),
+      saldo: startgeld, inzet: 0, gepast: false, antw: leeg4(), oordeel: null4(),
+    })),
+    keuze: Array(MES.SPELERS).fill(false),
+    uitslag: null,
+    vorige: null,
+  };
+}
+
+let st = lees(OPSLAG);
+if (!st || st.versie !== 1) st = nieuweStaat();
+
+let kanaal = null;
+const laatsteSeq = Array(MES.SPELERS).fill(0);
+const gezien = Array(MES.SPELERS).fill(0);
+let online = Array(MES.SPELERS).fill(false);
+
+// ---------- Staat & publiceren ----------
+function openbareStaat() {
+  const o = JSON.parse(JSON.stringify(st));
+  delete o.vorige;
+  delete o.keuze;
+  const onthuld = isOnthuld(st);
+  o.spelers.forEach((s, i) => {
+    if (!onthuld) s.oordeel = null4();
+    s.online = online[i];
+  });
+  return o;
+}
+
+let publiceerTimer = null;
+function publiceer() {
+  clearTimeout(publiceerTimer);
+  publiceerTimer = setTimeout(() => kanaal && kanaal.stuur("state", openbareStaat(), true), 40);
+}
+
+function wijzig(opnieuwTekenen = true) {
+  st.v = Math.max((st.v || 0) + 1, Date.now());
+  bewaar(OPSLAG, st);
+  publiceer();
+  if (opnieuwTekenen) render();
+}
+
+function verbind() {
+  kanaal = new Kanaal(st.code, {
+    onBericht,
+    onStatus: (s) => {
+      const t = statusTekst(s);
+      $("stip").className = "stip " + t.klasse;
+      $("verbTekst").textContent = t.klasse === "aan" ? `Online (${s.verbonden}/${s.totaal} servers)` : t.tekst;
+    },
+    onVerbonden: publiceer,
+  });
+  publiceer();
+}
+
+function onBericht(sub, d) {
+  if (!d) return;
+  if (sub === "vraag") { publiceer(); return; }
+  let m = sub.match(/^p\/(\d)$/);
+  if (m) {
+    const i = +m[1];
+    if (!st.spelers[i]) return;
+    if (typeof d.seq === "number") {
+      if (d.seq <= laatsteSeq[i]) return;
+      laatsteSeq[i] = d.seq;
+    }
+    if (st.fase === "invullen" && d.ronde === st.ronde && Array.isArray(d.antw)) {
+      const antw = leeg4().map((_, k) => String(d.antw[k] ?? "").slice(0, 80));
+      if (JSON.stringify(antw) !== JSON.stringify(st.spelers[i].antw)) {
+        st.spelers[i].antw = antw;
+        wijzig();
+      }
+    }
+    return;
+  }
+  m = sub.match(/^ping\/(\d)$/);
+  if (m && st.spelers[+m[1]]) {
+    gezien[+m[1]] = Date.now();
+    controleerOnline();
+  }
+}
+
+function controleerOnline() {
+  const nu = Date.now();
+  const nieuw = gezien.map((t) => nu - t < 11000);
+  if (JSON.stringify(nieuw) !== JSON.stringify(online)) {
+    online = nieuw;
+    publiceer();
+    render();
+  }
+}
+setInterval(controleerOnline, 2000);
+
+// ---------- Spelacties ----------
+function zetInzet(i, bedrag) {
+  const s = st.spelers[i];
+  s.inzet = Math.max(0, Math.min(Math.round(+bedrag || 0), s.saldo));
+  wijzig();
+}
+
+function hoogsteInzet(behalve) {
+  return Math.max(0, ...st.spelers.filter((s, i) => i !== behalve && !s.gepast).map((s) => s.inzet || 0));
+}
+
+function startRonde() {
+  st.ronde += 1;
+  st.fase = "invullen";
+  st.uitslag = null;
+  st.vorige = null;
+  st.keuze = Array(MES.SPELERS).fill(false);
+  st.spelers.forEach((s) => { s.antw = leeg4(); s.oordeel = null4(); s.gepast = false; s.inzet = 0; });
+  wijzig();
+}
+
+function voorstelWinnaars() {
+  const kandidaten = st.spelers.map((s, i) => ({ i, s })).filter((x) => !x.s.gepast);
+  if (!kandidaten.length) return Array(MES.SPELERS).fill(false);
+  const max = Math.max(...kandidaten.map((x) => aantalGoed(x.s)));
+  return st.spelers.map((s, i) => !s.gepast && aantalGoed(s) === max);
+}
+
+function doorvoeren() {
+  st.spelers.forEach((s) => {
+    s.oordeel = s.oordeel.map((o, k) => (o === true && (s.antw[k] || "").trim() ? true : false));
+  });
+  st.fase = "onthuld";
+  st.keuze = voorstelWinnaars();
+  wijzig();
+}
+
+function betaalUit() {
+  st.vorige = JSON.stringify({ spelers: st.spelers, pot: st.pot });
+  const totaal = potTotaal(st);
+  const winnaars = st.keuze.map((k, i) => (k ? i : -1)).filter((i) => i >= 0);
+  let deel = 0, rest = totaal;
+  if (winnaars.length) {
+    deel = Math.floor(totaal / winnaars.length);
+    rest = totaal - deel * winnaars.length;
+  }
+  st.spelers.forEach((s, i) => {
+    s.saldo = s.saldo - (s.inzet || 0) + (winnaars.includes(i) ? deel : 0);
+    s.inzet = 0;
+  });
+  st.pot = rest;
+  st.uitslag = { winnaars, bedrag: deel, pot: totaal };
+  st.fase = "uitbetaald";
+  wijzig();
+}
+
+function uitbetalingTerug() {
+  if (!st.vorige) return;
+  const v = JSON.parse(st.vorige);
+  st.spelers = v.spelers;
+  st.pot = v.pot;
+  st.vorige = null;
+  st.uitslag = null;
+  st.fase = "onthuld";
+  wijzig();
+}
+
+// ---------- Tafel opbouwen (één keer) ----------
+const kaarten = [];
+for (let i = 0; i < MES.SPELERS; i++) {
+  const el = document.createElement("div");
+  el.className = "hs";
+  el.innerHTML = `
+    <div class="hs-kop"><input class="naam" maxlength="20" title="Klik om de naam te wijzigen"><span class="online"><span class="stip"></span><span class="ot"></span></span></div>
+    <div class="hs-geld">
+      <div><span class="label">Saldo</span><b class="saldo"></b></div>
+      <div><span class="label">Inzet deze ronde</span><b class="inzetbedrag"></b></div>
+    </div>
+    <div class="hs-inzet">
+      <button data-d="-50">−50</button><button data-d="-10">−10</button>
+      <input type="number" class="inzetveld" min="0" step="10">
+      <button data-d="10">+10</button><button data-d="50">+50</button>
+      <button class="mee" title="Gelijk aan de hoogste inzet">Mee</button>
+      <button class="allin">All-in</button>
+      <span class="spacer"></span>
+      <button class="pas">Gepast</button>
+    </div>
+    <ol class="hs-antw"></ol>
+    <div class="hs-voet"><span class="hs-score"></span><label class="hs-win"><input type="checkbox"> Wint de pot</label></div>`;
+  const ol = el.querySelector(".hs-antw");
+  const rijen = [];
+  for (let k = 0; k < MES.VRAGEN; k++) {
+    const li = document.createElement("li");
+    li.className = "vak";
+    li.innerHTML = `<span class="nr">${k + 1}</span><input maxlength="80" placeholder="…" title="Je kunt hier zelf ook een antwoord aanpassen"><span class="oordeel"><button class="g" title="Goed">✓</button><button class="f" title="Fout">✗</button></span>`;
+    const inp = li.querySelector("input");
+    inp.addEventListener("input", () => { st.spelers[i].antw[k] = inp.value; wijzig(false); });
+    li.querySelector(".g").addEventListener("click", () => markeer(i, k, true));
+    li.querySelector(".f").addEventListener("click", () => markeer(i, k, false));
+    ol.appendChild(li);
+    rijen.push({ li, inp });
+  }
+  const naam = el.querySelector(".naam");
+  naam.addEventListener("input", () => { st.spelers[i].naam = naam.value || "Speler " + (i + 1); wijzig(false); });
+  el.querySelectorAll("[data-d]").forEach((b) => b.addEventListener("click", () => zetInzet(i, (st.spelers[i].inzet || 0) + +b.dataset.d)));
+  const inzetveld = el.querySelector(".inzetveld");
+  inzetveld.addEventListener("change", () => zetInzet(i, inzetveld.value));
+  el.querySelector(".mee").addEventListener("click", () => zetInzet(i, hoogsteInzet(i)));
+  el.querySelector(".allin").addEventListener("click", () => zetInzet(i, st.spelers[i].saldo));
+  el.querySelector(".pas").addEventListener("click", () => {
+    st.spelers[i].gepast = !st.spelers[i].gepast;
+    if (st.fase === "onthuld") st.keuze = voorstelWinnaars();
+    wijzig();
+  });
+  const win = el.querySelector(".hs-win input");
+  win.addEventListener("change", () => { st.keuze[i] = win.checked; wijzig(); });
+  $("tafel").appendChild(el);
+  kaarten.push({ el, naam, rijen, inzetveld, win });
+}
+
+function markeer(i, k, goed) {
+  const s = st.spelers[i];
+  s.oordeel[k] = s.oordeel[k] === goed ? null : goed;
+  if (st.fase === "onthuld") st.keuze = voorstelWinnaars();
+  wijzig();
+}
+
+// ---------- Weergave ----------
+const FASES = {
+  lobby: "Voorbereiding",
+  invullen: "Spelers vullen in",
+  inzetten: "Inzetten & beoordelen",
+  onthuld: "Beoordeling zichtbaar",
+  uitbetaald: "Pot uitbetaald",
+};
+
+function render() {
+  $("code").textContent = st.code;
+  const onthuld = isOnthuld(st);
+  const fase = st.fase;
+  const geldOpTafel = fase !== "uitbetaald" && fase !== "lobby";
+
+  kaarten.forEach((kaart, i) => {
+    const s = st.spelers[i];
+    if (document.activeElement !== kaart.naam) kaart.naam.value = s.naam;
+    kaart.el.querySelector(".stip").className = "stip " + (online[i] ? "aan" : "uit");
+    kaart.el.querySelector(".ot").textContent = online[i] ? "telefoon verbonden" : "niet verbonden";
+    kaart.el.querySelector(".saldo").textContent = euro(s.saldo - (s.inzet || 0));
+    kaart.el.querySelector(".inzetbedrag").textContent = euro(s.inzet);
+    if (document.activeElement !== kaart.inzetveld) kaart.inzetveld.value = s.inzet || 0;
+    kaart.el.querySelectorAll(".hs-inzet button, .hs-inzet input").forEach((b) => (b.disabled = !geldOpTafel));
+    kaart.el.querySelector(".pas").classList.toggle("aan", !!s.gepast);
+    kaart.el.classList.toggle("gepast", !!s.gepast);
+
+    kaart.rijen.forEach(({ li, inp }, k) => {
+      if (document.activeElement !== inp) inp.value = s.antw[k] || "";
+      inp.disabled = fase === "lobby";
+      const o = s.oordeel[k];
+      li.querySelector(".g").classList.toggle("aan", o === true);
+      li.querySelector(".f").classList.toggle("aan", o === false);
+      li.querySelectorAll(".oordeel button").forEach((b) => (b.disabled = fase === "lobby" || fase === "uitbetaald"));
+      li.classList.toggle("goed", onthuld && o === true);
+      li.classList.toggle("fout", onthuld && o === false);
+      li.classList.toggle("markeer-g", !onthuld && o === true);
+      li.classList.toggle("markeer-f", !onthuld && o === false);
+    });
+
+    kaart.el.querySelector(".hs-score").textContent = fase === "lobby" ? "" : `${aantalGoed(s)} van ${MES.VRAGEN} goed` + (onthuld ? "" : " (geheim)");
+    kaart.el.classList.toggle("kan-kiezen", fase === "onthuld");
+    kaart.win.checked = !!st.keuze[i];
+    const isWinnaar = (fase === "onthuld" && st.keuze[i]) || (fase === "uitbetaald" && st.uitslag && st.uitslag.winnaars.includes(i));
+    kaart.el.classList.toggle("winnaar", !!isWinnaar);
+  });
+
+  $("faseLabel").textContent = FASES[fase] || fase;
+  $("rondeLabel").textContent = st.ronde ? "Ronde " + st.ronde : "Nog niet begonnen";
+  $("pot").textContent = euro(potTotaal(st));
+
+  const k = $("knoppen");
+  let hint = "";
+  k.innerHTML = "";
+  const knop = (tekst, fn, klasse = "knop groot") => {
+    const b = document.createElement("button");
+    b.className = klasse;
+    b.textContent = tekst;
+    b.addEventListener("click", fn);
+    k.appendChild(b);
+    return b;
+  };
+
+  if (fase === "lobby") {
+    hint = "Vul de namen in (klik op een naam) en laat de spelers meedoen via 📱 Spelerslink. Zet het tv-scherm op de tv.";
+    knop("Start ronde 1 ▶", startRonde);
+  } else if (fase === "invullen") {
+    hint = "Lees de 4 vragen voor. De antwoorden verschijnen live. Inzetten kan nu al. Zet de antwoorden vast als iedereen klaar is.";
+    knop("🔒 Antwoorden vastzetten", () => { st.fase = "inzetten"; wijzig(); });
+  } else if (fase === "inzetten") {
+    const open = st.spelers.reduce((n, s) => n + s.oordeel.filter((o) => o === null).length, 0);
+    hint = "Laat de spelers pokeren en vul de inzetten in. Markeer elk antwoord met ✓ of ✗: alleen jij ziet dat. " +
+      (open ? `<b>Nog ${open} antwoord(en) niet beoordeeld</b>: die tellen als fout.` : "Alles is beoordeeld.");
+    knop("↺ Heropenen", () => { st.fase = "invullen"; wijzig(); }, "knop stil");
+    knop("✓ Beoordeling doorvoeren", doorvoeren);
+  } else if (fase === "onthuld") {
+    const w = st.keuze.map((x, i) => (x ? st.spelers[i].naam : null)).filter(Boolean);
+    hint = w.length
+      ? `Voorstel: <b>${esc(w.join(" & "))}</b> ${w.length > 1 ? "delen" : "wint"} de pot. Pas aan met "Wint de pot" als dat nodig is.`
+      : "Er is geen winnaar aangevinkt: de pot blijft dan liggen voor de volgende ronde.";
+    knop("↺ Verbergen", () => { st.fase = "inzetten"; wijzig(); }, "knop stil");
+    knop("💰 Pot uitbetalen", betaalUit);
+  } else if (fase === "uitbetaald") {
+    const u = st.uitslag;
+    hint = u && u.winnaars.length
+      ? `${esc(u.winnaars.map((i) => st.spelers[i].naam).join(" & "))} ${u.winnaars.length > 1 ? "krijgen elk" : "krijgt"} ${euro(u.bedrag)}.` + (st.pot ? ` ${euro(st.pot)} blijft in de pot.` : "")
+      : `De pot (${euro(st.pot)}) gaat mee naar de volgende ronde.`;
+    knop("↶ Uitbetaling terugdraaien", uitbetalingTerug, "knop stil");
+    knop(`Ronde ${st.ronde + 1} ▶`, startRonde);
+  }
+  $("hint").innerHTML = hint;
+}
+
+// ---------- Dialogen ----------
+document.querySelectorAll("[data-sluit]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+
+$("tvKnop").addEventListener("click", () => window.open("tv.html?c=" + st.code, "methetmes-tv"));
+$("linkKnop").addEventListener("click", () => {
+  const url = spelersLink(st.code);
+  $("qr").innerHTML = qrSvg(url, 8) || "<p style='color:#333;text-align:center'>QR-code niet beschikbaar</p>";
+  $("linkTekst").textContent = url;
+  $("dlgLink").showModal();
+});
+
+$("instKnop").addEventListener("click", () => {
+  $("toonLive").checked = !!st.toonLive;
+  $("startgeld").value = st.startgeld ?? MES.STARTGELD;
+  $("potVeld").value = st.pot || 0;
+  $("saldoRijen").innerHTML = st.spelers.map((s, i) =>
+    `<div class="rij"><label for="saldo${i}">${esc(s.naam)}</label><input type="number" id="saldo${i}" step="10" value="${s.saldo}"></div>`).join("");
+  $("nieuwSpel").textContent = "Nieuw spel beginnen";
+  $("nieuwSpel").dataset.zeker = "";
+  $("dlgInst").showModal();
+});
+
+$("bewaarInst").addEventListener("click", () => {
+  st.toonLive = $("toonLive").checked;
+  st.startgeld = Math.max(0, +$("startgeld").value || MES.STARTGELD);
+  st.pot = Math.max(0, Math.round(+$("potVeld").value || 0));
+  st.spelers.forEach((s, i) => {
+    const v = Math.round(+$("saldo" + i).value);
+    if (!isNaN(v)) { s.saldo = Math.max(0, v); s.inzet = Math.min(s.inzet || 0, s.saldo); }
+  });
+  wijzig();
+  $("dlgInst").close();
+});
+
+$("nieuwSpel").addEventListener("click", () => {
+  const b = $("nieuwSpel");
+  if (!b.dataset.zeker) {
+    b.dataset.zeker = "1";
+    b.textContent = "Weet je het zeker? Klik nog een keer";
+    return;
+  }
+  const startgeld = Math.max(0, +$("startgeld").value || MES.STARTGELD);
+  st = nieuweStaat(st.spelers.map((s) => s.naam), startgeld);
+  bewaar(OPSLAG, st);
+  location.reload();
+});
+
+verbind();
+render();
+</script>
+</body>
+</html>
