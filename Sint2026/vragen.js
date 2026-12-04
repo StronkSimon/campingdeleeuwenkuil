@@ -38,7 +38,7 @@ const QUIZ = {
     { type: "open", vraag: "Welk woord roept Geert het vaakst achter het stuur?" },
     { type: "open", vraag: "Wat ligt er altijd rond in de auto van Annemarie?" },
     { type: "open", vraag: "Waar gaat jullie droom-roadtrip met twee Alfa's naartoe?" },
-    { type: "open", vraag: "Welke kleur heeft de nieuwe Alfa van Annemarie precies?" },
+    { type: "open", vraag: "Welke kleur heeft de Alfa van Geert precies?" },
     { type: "open", vraag: "Als de Alfa van Geert een naam zou hebben, hoe zou hij dan heten?" },
   ],
 };
