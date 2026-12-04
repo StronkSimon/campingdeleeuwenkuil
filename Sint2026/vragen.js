@@ -12,7 +12,7 @@
 
 const QUIZ = {
   spelers: {
-    p1: "Mama",
+    p1: "Annemarie",
     p2: "Geert",
   },
 
