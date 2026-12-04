@@ -8,7 +8,19 @@ const MES = {
   STARTGELD: 750,
   SPELERS: 3,
   VRAGEN: 4,
+  RONDES: 7,          // 4 voorrondes + 2 rondes met twee spelers + finale
+  VOORRONDES: 4,
+  INLEG: [10, 20, 40, 80], // verplichte inleg per ronde (daarna steeds 80)
 };
+
+function inlegVoor(ronde) {
+  return MES.INLEG[Math.min(ronde, MES.INLEG.length) - 1] || 0;
+}
+
+function rondeNaam(ronde) {
+  if (!ronde) return "";
+  return ronde >= MES.RONDES ? "Finale" : "Ronde " + ronde;
+}
 
 const MES_LOGO = `
 <div class="logo">
@@ -83,7 +95,7 @@ function aantalGoed(speler) {
 }
 
 function isOnthuld(st) {
-  return st && (st.fase === "onthuld" || st.fase === "uitbetaald");
+  return st && (st.fase === "onthuld" || st.fase === "uitbetaald" || st.fase === "einde");
 }
 
 // QR-code als SVG (als de bibliotheek geladen is), anders leeg

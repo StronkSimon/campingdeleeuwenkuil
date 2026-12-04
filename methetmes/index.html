@@ -74,7 +74,8 @@
   .velden input::placeholder { color: rgba(246,236,216,.35); font-weight: 500; }
   .velden .vak:focus-within { box-shadow: inset 0 0 0 2px var(--goud-licht), 0 0 0 4px rgba(224,176,74,.18); }
   .velden input:disabled { -webkit-text-fill-color: var(--creme); opacity: 1; }
-  .velden.vast .vak:not(.goed):not(.fout) { box-shadow: inset 0 0 0 2px rgba(246,236,216,.2); }
+  .velden .vak.vervangen { box-shadow: inset 0 0 0 2px var(--goud-licht), 0 0 0 4px rgba(224,176,74,.25); }
+  .velden.vast .vak:not(.goed):not(.fout):not(.vervangen) { box-shadow: inset 0 0 0 2px rgba(246,236,216,.2); }
 
   .gepast-label {
     display: none; text-align: center; margin-top: 14px;
@@ -209,23 +210,43 @@ function onBericht(sub, d) {
   verwerk();
 }
 
+function magTypen(k) {
+  if (!st || mij.stoel == null) return false;
+  const ik = st.spelers[mij.stoel];
+  if (!ik || ik.af) return false;
+  if (st.fase === "invullen") return true;
+  if (st.fase === "vervangen") return k == null || k === st.vervang;
+  return false;
+}
+
 function stuurAntwoorden() {
-  if (!kanaal || mij.stoel == null || !st || st.fase !== "invullen") return;
+  if (!kanaal || !magTypen()) return;
   laatsteSeq = Math.max(laatsteSeq + 1, Date.now());
-  kanaal.stuur("p/" + mij.stoel, { dev, ronde: mij.ronde, antw: mij.antw || ["", "", "", ""], seq: laatsteSeq }, true);
+  kanaal.stuur("p/" + mij.stoel, { dev, potje: st.potje, ronde: mij.ronde, antw: mij.antw || ["", "", "", ""], seq: laatsteSeq }, true);
 }
 
 function verwerk() {
+  // Nieuw potje: opnieuw je naam kiezen
+  if (mij.stoel != null && st && mij.potje && st.potje && mij.potje !== st.potje) {
+    mij.stoel = null; mij.antw = null; mij.ronde = null;
+  }
   if (mij.stoel != null && st) {
     const host = st.spelers[mij.stoel];
     const hostAntw = (host && host.antw) || ["", "", "", ""];
     const lokaalLeeg = !(mij.antw || []).some((x) => x && x.trim());
+    const vervangSleutel = st.fase === "vervangen" ? st.ronde + ":" + st.vervang : null;
+    if (mij.ronde !== st.ronde || (vervangSleutel && mij.vervang !== vervangSleutel)) {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    }
     if (mij.ronde !== st.ronde) {
       mij.ronde = st.ronde;
       mij.antw = hostAntw.slice();
-    } else if (st.fase !== "invullen" || lokaalLeeg) {
+    } else if (vervangSleutel && mij.vervang !== vervangSleutel) {
+      mij.antw = hostAntw.slice(); // vervangen vak begint leeg
+    } else if (!magTypen() || lokaalLeeg) {
       mij.antw = hostAntw.slice();
     }
+    mij.vervang = vervangSleutel;
     opslaan();
   }
   render();
@@ -239,44 +260,65 @@ function render() {
 
   const ik = st.spelers[mij.stoel];
   const fase = st.fase;
+  const finale = st.ronde >= MES.RONDES;
   $("mijnNaam").textContent = ik.naam;
   $("mijnSaldo").textContent = euro(ik.saldo - (ik.inzet || 0));
   $("mijnInzet").textContent = ik.inzet ? "Inzet " + euro(ik.inzet) : "";
-  $("ronde").textContent = st.ronde > 0 ? "Ronde " + st.ronde : "Nog niet begonnen";
-  $("pot").textContent = euro(potTotaal(st));
+  $("ronde").textContent = st.ronde > 0 ? rondeNaam(st.ronde) : "Nog niet begonnen";
+  $("pot").textContent = euro(fase === "einde" && st.uitslag ? st.uitslag.pot : potTotaal(st));
 
-  const onthuld = isOnthuld(st);
-  const invullen = fase === "invullen";
-  $("velden").classList.toggle("vast", !invullen);
-  $("speelvlak").classList.toggle("gepast", !!ik.gepast);
+  const onthuld = isOnthuld(st); // spelers zien de beoordeling pas als iedereen hem ziet
+  $("velden").classList.toggle("vast", !magTypen());
+  $("speelvlak").classList.toggle("gepast", !!ik.gepast || !!ik.af);
+  document.querySelector(".gepast-label").textContent = ik.af ? "Afgevallen" : "Gepast";
 
   velden.forEach(({ li, inp }, k) => {
+    const kanTypen = magTypen(k);
     const waarde = (mij.antw && mij.antw[k]) || "";
-    if (document.activeElement !== inp || !invullen) inp.value = waarde;
-    inp.disabled = !invullen;
-    inp.placeholder = invullen ? "Antwoord " + (k + 1) : (fase === "lobby" ? "" : "—");
+    if (document.activeElement !== inp || !kanTypen) inp.value = waarde;
+    inp.disabled = !kanTypen;
+    inp.placeholder = kanTypen ? (fase === "vervangen" ? "Nieuw antwoord " + (k + 1) : "Antwoord " + (k + 1)) : (fase === "lobby" ? "" : "—");
     const o = onthuld ? ik.oordeel[k] : null;
     li.classList.toggle("goed", o === true);
     li.classList.toggle("fout", o === false);
+    li.classList.toggle("vervangen", fase === "vervangen" && st.vervang === k);
     li.querySelector(".teken").textContent = o === true ? "✓" : o === false ? "✗" : "";
   });
 
   const m = $("melding");
   m.classList.remove("winst");
-  if (fase === "lobby") m.textContent = "Even wachten: de host start zo de eerste ronde.";
-  else if (fase === "invullen") m.textContent = "Luister naar de vragen en vul je antwoorden in. Alles wordt meteen doorgestuurd.";
-  else if (fase === "inzetten") m.textContent = ik.gepast ? "Je hebt gepast deze ronde." : "🔒 Je antwoorden staan vast. Tijd om in te zetten!";
-  else if (fase === "onthuld") m.textContent = `Je hebt ${aantalGoed(ik)} van de ${MES.VRAGEN} goed.`;
-  else if (fase === "uitbetaald") {
+  const naamVan = (ids) => ids.map((i) => st.spelers[i].naam).join(" en ");
+  if (ik.af && fase !== "einde") m.textContent = "Je bent afgevallen na ronde 4. Kijk lekker mee op de tv!";
+  else if (fase === "lobby") m.textContent = "Even wachten: de host start zo de eerste ronde.";
+  else if (fase === "invullen") m.textContent = finale
+    ? "🔪 Finale: alles of niets! Vul je antwoorden in."
+    : `Je inleg van ${euro(inlegVoor(st.ronde))} staat al in de pot. Luister naar de vragen en vul je antwoorden in.`;
+  else if (fase === "inzetten") m.textContent = finale ? "🔒 Je antwoorden staan vast. De host kijkt ze na…" : (ik.gepast ? "Je hebt gepast deze ronde." : "🔒 Je antwoorden staan vast. Tijd om in te zetten!");
+  else if (fase === "publiek") m.textContent = "🤫 Het publiek weet de uitslag al, jij nog niet. Er mag nog één vraag vervangen worden…";
+  else if (fase === "vervangen") m.textContent = `🔁 Vraag ${st.vervang + 1} wordt vervangen. Luister naar de nieuwe vraag en vul vak ${st.vervang + 1} opnieuw in.`;
+  else if (fase === "vervangNakijken") m.textContent = "🔒 Vastgezet. De host kijkt het nieuwe antwoord na…";
+  else if (fase === "onthuld") {
+    m.textContent = `Je hebt ${aantalGoed(ik)} van de ${MES.VRAGEN} goed.`;
+    if ((st.gelijk || []).length > 1 && st.gelijk.includes(mij.stoel)) m.textContent += " Gelijkspel: shoot-out!";
+  } else if (fase === "uitbetaald" || fase === "einde") {
     const u = st.uitslag || { winnaars: [] };
     if (u.winnaars.includes(mij.stoel)) {
       m.textContent = `🏆 Jij wint ${euro(u.bedrag)}!`;
       m.classList.add("winst");
     } else if (u.winnaars.length) {
-      m.textContent = u.winnaars.map((i) => st.spelers[i].naam).join(" en ") + " " + (u.winnaars.length > 1 ? "winnen" : "wint") + " de pot. Op naar de volgende ronde!";
+      m.textContent = naamVan(u.winnaars) + " " + (u.winnaars.length > 1 ? "winnen" : "wint") + " de pot.";
     } else {
       m.textContent = "Niemand wint deze pot: het geld blijft op tafel liggen.";
     }
+    if (fase === "uitbetaald" && st.ronde === MES.VOORRONDES) m.textContent += " Nu valt de speler met het minste geld af…";
+    if (fase === "einde" && st.winnaar != null) {
+      m.textContent = st.winnaar === mij.stoel
+        ? `🏆 Jij wint Met het Mes op Tafel met ${euro(ik.saldo)}!`
+        : `${st.spelers[st.winnaar].naam} wint Met het Mes op Tafel. Bedankt voor het spelen!`;
+      m.classList.toggle("winst", st.winnaar === mij.stoel);
+    }
+  } else if (fase === "afvallen") {
+    m.textContent = st.afKeuze === mij.stoel ? "Je hebt het minste geld… je valt af. Goed gespeeld!" : `${st.spelers[st.afKeuze].naam} valt af. Jij gaat door naar ronde 5!`;
   }
 }
 
@@ -287,6 +329,7 @@ function renderKies() {
     `<button data-i="${i}">${esc(s.naam)} <small>${s.online ? "al verbonden" : ""}</small></button>`).join("");
   doos.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     mij.stoel = +b.dataset.i;
+    mij.potje = st.potje;
     mij.ronde = null;
     mij.antw = null;
     opslaan();

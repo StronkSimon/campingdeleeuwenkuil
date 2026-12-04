@@ -97,7 +97,7 @@
   .stempel {
     position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg) scale(1.4);
     font-family: "Bebas Neue", Impact, sans-serif; font-size: 6rem; letter-spacing: .14em; color: var(--fout-licht);
-    padding: .2rem 2rem; border: .45rem solid var(--fout-licht); border-radius: 1rem;
+    padding: .2rem 2rem; border: .45rem solid var(--fout-licht); border-radius: 1rem; white-space: nowrap;
     opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none;
   }
   .stoel.gepast .stempel { opacity: .95; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
@@ -110,6 +110,29 @@
     opacity: 0; transition: opacity .4s, transform .5s cubic-bezier(.2,1.6,.4,1);
   }
   .stoel.winnaar.uitbetaald .winst { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+  .stoel.af { filter: grayscale(1) brightness(.45); }
+  .stoel.af .stempel { opacity: .95; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+  .stoel.valt-af { box-shadow: inset 0 0 0 .3rem var(--fout-licht), 0 0 3rem rgba(255,111,94,.45); }
+  .stoel.valt-af .stempel { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
+  .stoel.kampioen { box-shadow: inset 0 0 0 .35rem var(--goud), 0 0 6rem rgba(224,176,74,.7); transform: translateY(-.6rem) scale(1.02); }
+  .tv-antw .vak.vervangen { box-shadow: inset 0 0 0 .2rem var(--goud-licht), 0 0 2rem rgba(224,176,74,.6); animation: puls 1.4s ease-in-out infinite; }
+  @keyframes puls { 50% { box-shadow: inset 0 0 0 .2rem var(--goud-licht), 0 0 3.2rem rgba(224,176,74,.9); } }
+
+  .banner {
+    display: none; z-index: 3;
+    font-family: "Bebas Neue", Impact, sans-serif; font-size: 2.4rem; letter-spacing: .06em; white-space: nowrap;
+    padding: .4rem 2rem; border-radius: 99rem; color: var(--inkt);
+    background: linear-gradient(180deg, var(--goud-licht), var(--goud)); box-shadow: 0 .6rem 1.6rem rgba(0,0,0,.5);
+    pointer-events: none;
+  }
+  .banner.zicht { display: block; animation: plop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes plop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+  .potrij { display: flex; justify-content: center; align-items: center; gap: 2rem; margin-bottom: 1.4rem; }
+  .potrij .pot { margin-bottom: 0; }
+  .banner.rood { color: #fff; background: linear-gradient(180deg, #e2554a, var(--fout)); }
+  .banner.groot { font-size: 4.4rem; padding: .6rem 3rem; }
+  .potrij.einde .pot { display: none; }
 
   /* lobby */
   #lobby {
@@ -157,7 +180,10 @@
 </header>
 
 <main class="tafel" id="tafel">
-  <div class="pot" id="pot"><span class="fiche"></span><div><span class="label">In de pot</span><b id="potBedrag">€ 0</b></div></div>
+  <div class="potrij">
+    <div class="pot" id="pot"><span class="fiche"></span><div><span class="label">In de pot</span><b id="potBedrag">€ 0</b></div></div>
+    <div class="banner" id="banner"></div>
+  </div>
   <div class="stoelen" id="stoelen"></div>
 </main>
 
@@ -198,7 +224,7 @@ $("logo").innerHTML = MES_LOGO;
 $("lobbyLogo").innerHTML = MES_LOGO;
 $("wachtLogo").innerHTML = MES_LOGO;
 
-let st = null, laatsteV = 0, kanaal = null, vorigeFase = null, vorigePot = null, qrVoor = null;
+let st = null, laatsteV = 0, kanaal = null, vorigeFase = null, vorigeZicht = false, vorigePot = null, qrVoor = null;
 const code = schoonCode(new URLSearchParams(location.search).get("c"));
 
 // ---------- Stoelen opbouwen ----------
@@ -233,15 +259,15 @@ for (let i = 0; i < MES.SPELERS; i++) {
 function render() {
   if (!st) return;
   const fase = st.fase;
-  const onthuld = isOnthuld(st);
-  const wordtOnthuld = onthuld && vorigeFase && !isOnthuld({ fase: vorigeFase });
+  const onthuld = !!st.publiekZiet; // het publiek ziet de beoordeling soms eerder dan de spelers
+  const wordtOnthuld = onthuld && vorigeFase && !vorigeZicht;
   const verbergAntw = !st.toonLive && fase === "invullen";
 
-  $("ronde").textContent = st.ronde ? "Ronde " + st.ronde : "";
+  $("ronde").textContent = rondeNaam(st.ronde);
   $("mee").innerHTML = `Doe mee op ${esc(location.host || "")}${esc(location.pathname.replace(/tv\.html$/, ""))}<br>Code <b>${esc(st.code)}</b>`;
 
   const pot = potTotaal(st);
-  const potTonen = fase === "uitbetaald" && st.uitslag ? st.uitslag.pot : pot;
+  const potTonen = (fase === "uitbetaald" || fase === "einde") && st.uitslag ? st.uitslag.pot : pot;
   $("potBedrag").textContent = euro(potTonen);
   if (vorigePot !== null && vorigePot !== potTonen) {
     $("pot").classList.remove("tik"); void $("pot").offsetWidth; $("pot").classList.add("tik");
@@ -255,28 +281,48 @@ function render() {
     const chip = el.querySelector(".inzet-chip");
     chip.classList.toggle("zicht", (s.inzet || 0) > 0);
     el.querySelector(".inzet-tekst").textContent = "Inzet " + euro(s.inzet);
-    el.classList.toggle("gepast", !!s.gepast && fase !== "uitbetaald");
+    el.classList.toggle("gepast", !!s.gepast && !s.af && fase !== "uitbetaald" && fase !== "einde");
+    el.classList.toggle("af", !!s.af);
+    el.classList.toggle("valt-af", fase === "afvallen" && st.afKeuze === i);
+    el.querySelector(".stempel").textContent = s.af || (fase === "afvallen" && st.afKeuze === i) ? "Valt af" : "Gepast";
+    el.classList.toggle("kampioen", fase === "einde" && st.winnaar === i);
     el.classList.toggle("onthuld", onthuld);
 
     vakken.forEach((li, k) => {
       const tekst = (s.antw && s.antw[k]) || "";
       const t = li.querySelector(".tekst");
-      if (fase === "lobby") { t.textContent = ""; t.classList.add("leeg"); }
+      if (fase === "lobby" || s.af) { t.textContent = ""; t.classList.add("leeg"); }
       else if (verbergAntw) { t.textContent = tekst.trim() ? "✎ ingevuld" : "…"; t.classList.add("leeg"); }
       else { t.textContent = tekst.trim() ? tekst : "…"; t.classList.toggle("leeg", !tekst.trim()); }
       const o = onthuld ? s.oordeel[k] : null;
       li.style.transitionDelay = wordtOnthuld ? (k * 0.45 + i * 0.12).toFixed(2) + "s" : "0s";
       li.classList.toggle("goed", o === true);
       li.classList.toggle("fout", o === false);
+      li.classList.toggle("vervangen", (fase === "vervangen" || fase === "vervangNakijken") && st.vervang === k && !s.af);
       li.querySelector(".teken").textContent = o === true ? "✓" : o === false ? "✗" : "";
     });
-    el.querySelector(".score").textContent = onthuld ? `${aantalGoed(s)} van ${MES.VRAGEN} goed` : "";
+ el.querySelector(".score").textContent = onthuld && !s.af ? `${aantalGoed(s)} van ${MES.VRAGEN} goed` : "";
 
-    const winnaar = fase === "uitbetaald" && st.uitslag && st.uitslag.winnaars.includes(i);
+    const winnaar = (fase === "uitbetaald" || fase === "einde") && st.uitslag && st.uitslag.winnaars.includes(i);
     el.classList.toggle("winnaar", !!winnaar);
     el.classList.toggle("uitbetaald", fase === "uitbetaald");
     el.querySelector(".winst").textContent = winnaar ? "Wint " + euro(st.uitslag.bedrag) : "";
   });
+
+  // banner
+  const b = $("banner");
+  const naamVan = (ids) => ids.map((i) => st.spelers[i].naam).join(" & ");
+  let tekst = "", klasse = "";
+  if (fase === "invullen" && st.ronde >= MES.RONDES) tekst = "🔪 Finale · alles of niets";
+  else if (fase === "invullen" && st.ronde === 1) tekst = "Inleg " + euro(inlegVoor(1));
+  else if (fase === "publiek") tekst = "🤫 Publiek weet het al, spelers nog niet";
+  else if (fase === "vervangen" || fase === "vervangNakijken") tekst = `🔁 Vraag ${st.vervang + 1} wordt vervangen`;
+  else if (fase === "onthuld" && (st.gelijk || []).length > 1) { tekst = "Shoot-out: " + naamVan(st.gelijk); klasse = "rood"; }
+  else if (fase === "afvallen" && st.afKeuze != null) { tekst = st.spelers[st.afKeuze].naam + " valt af"; klasse = "rood"; }
+  else if (fase === "einde" && st.winnaar != null) { tekst = `🏆 ${st.spelers[st.winnaar].naam} wint met ${euro(st.spelers[st.winnaar].saldo)}!`; klasse = "groot"; }
+  if (tekst) b.textContent = tekst;
+  b.className = "banner" + (tekst ? " zicht " + klasse : "");
+  document.querySelector(".potrij").classList.toggle("einde", fase === "einde");
 
   // lobby
   const lobby = fase === "lobby";
@@ -290,6 +336,7 @@ function render() {
       `<span><span class="stip ${s.online ? "aan" : "uit"}"></span>${esc(s.naam)}</span>`).join("");
   }
   vorigeFase = fase;
+  vorigeZicht = onthuld;
 }
 
 function onBericht(sub, d) {
