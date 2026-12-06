@@ -54,6 +54,17 @@
   .spelkop .geld b { display: block; font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; font-size: 40px; line-height: .95; color: var(--goud-licht); }
   .spelkop .geld .inzet { font-size: 13px; color: var(--zacht); }
 
+  .stand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .stand > div {
+    padding: 8px 10px; border-radius: 10px; min-width: 0;
+    background: rgba(10,6,3,.35); box-shadow: inset 0 0 0 1.5px var(--lijn);
+  }
+  .stand > div.ik { box-shadow: inset 0 0 0 1.5px rgba(224,176,74,.7); }
+  .stand > div.uit { opacity: .45; }
+  .stand .n { display: block; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stand .s { display: block; font-family: "Bebas Neue", Impact, sans-serif; font-size: 24px; line-height: 1.05; color: var(--goud-licht); }
+  .stand .i { display: block; font-size: 11px; color: var(--zacht); white-space: nowrap; }
+  .stand .i.pas { color: var(--fout-licht); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
   .rondebalk { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 10px; }
   .rondebalk .ronde { font-family: "Bebas Neue", Impact, sans-serif; font-size: 28px; letter-spacing: .06em; }
   .rondebalk .pot { font-size: 15px; color: var(--zacht); }
@@ -111,6 +122,7 @@
       <div><span class="label">Speler</span><strong id="mijnNaam"></strong></div>
       <div class="geld"><span class="label">Saldo</span><b id="mijnSaldo"></b><span class="inzet" id="mijnInzet"></span></div>
     </div>
+    <div class="stand" id="stand"></div>
     <div class="rondebalk">
       <span class="ronde" id="ronde"></span>
       <span class="pot">Pot <b id="pot"></b></span>
@@ -264,6 +276,18 @@ function render() {
   $("mijnNaam").textContent = ik.naam;
   $("mijnSaldo").textContent = euro(ik.saldo - (ik.inzet || 0));
   $("mijnInzet").textContent = ik.inzet ? "Inzet " + euro(ik.inzet) : "";
+
+  // Stand van alle spelers: alleen geld, inzet en wie gepast heeft of af is (geen antwoorden)
+  $("stand").innerHTML = st.spelers.map((s, i) => {
+    let extra = s.inzet ? "Inzet " + euro(s.inzet) : "&nbsp;";
+    let klasse = "i";
+    if (s.af) { extra = "Afgevallen"; klasse = "i pas"; }
+    else if (s.gepast && fase !== "uitbetaald" && fase !== "einde") { extra = "Gepast"; klasse = "i pas"; }
+    return `<div class="${i === mij.stoel ? "ik" : ""} ${s.af ? "uit" : ""}">
+      <span class="n">${esc(s.naam)}${i === mij.stoel ? " (jij)" : ""}</span>
+      <span class="s">${euro(s.saldo - (s.inzet || 0))}</span>
+      <span class="${klasse}">${extra}</span></div>`;
+  }).join("");
   $("ronde").textContent = st.ronde > 0 ? rondeNaam(st.ronde) : "Nog niet begonnen";
   $("pot").textContent = euro(fase === "einde" && st.uitslag ? st.uitslag.pot : potTotaal(st));
 
