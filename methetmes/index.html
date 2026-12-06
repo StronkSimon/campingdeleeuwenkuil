@@ -286,10 +286,10 @@ function render() {
     li.querySelector(".teken").textContent = o === true ? "✓" : o === false ? "✗" : "";
   });
 
+  // Alleen instructies op de telefoon: uitslagen (winnaar, gelijkspel, wie afvalt) hoort de speler van de host.
   const m = $("melding");
   m.classList.remove("winst");
-  const naamVan = (ids) => ids.map((i) => st.spelers[i].naam).join(" en ");
-  if (ik.af && fase !== "einde") m.textContent = "Je bent afgevallen na ronde 4. Kijk lekker mee op de tv!";
+  if (ik.af && fase !== "einde") m.textContent = "Je bent afgevallen. Kijk lekker mee!";
   else if (fase === "lobby") m.textContent = "Even wachten: de host start zo de eerste ronde.";
   else if (fase === "invullen") m.textContent = finale
     ? "🔪 Finale: alles of niets! Vul je antwoorden in."
@@ -297,35 +297,13 @@ function render() {
   else if (fase === "inzetten") {
     if (finale) m.textContent = "🔒 Je antwoorden staan vast. De host kijkt ze na…";
     else if (ik.gepast) m.textContent = "Je hebt gepast deze ronde.";
-    else if (getoond) m.textContent = `Vraag ${zs.map((x, k) => (x ? k + 1 : 0)).filter(Boolean).join(", ")} nagekeken: ${ik.oordeel.filter((x, k) => zs[k] && x === true).length} goed.`;
+    else if (getoond) m.textContent = "De host laat de antwoorden per vraag zien…";
     else m.textContent = "🔒 Je antwoorden staan vast. Tijd om in te zetten!";
   }
-  else if (fase === "publiek") m.textContent = "🤫 Het publiek weet de uitslag al, jij nog niet. Er mag nog één vraag vervangen worden…";
+  else if (fase === "publiek") m.textContent = "🔒 Je antwoorden staan vast. Luister naar de host…";
   else if (fase === "vervangen") m.textContent = `🔁 Vraag ${st.vervang + 1} wordt vervangen. Luister naar de nieuwe vraag en vul vak ${st.vervang + 1} opnieuw in.`;
-  else if (fase === "spelers") m.textContent = getoond ? `De uitslag komt per vraag… ${ik.oordeel.filter((x, k) => zs[k] && x === true).length} goed tot nu toe.` : "🔒 Vastgezet. Zo komt de uitslag, vraag voor vraag…";
-  else if (fase === "onthuld") {
-    m.textContent = `Je hebt ${aantalGoed(ik)} van de ${MES.VRAGEN} goed.`;
-    if ((st.gelijk || []).length > 1 && st.gelijk.includes(mij.stoel)) m.textContent += " Gelijkspel: shoot-out!";
-  } else if (fase === "uitbetaald" || fase === "einde") {
-    const u = st.uitslag || { winnaars: [] };
-    if (u.winnaars.includes(mij.stoel)) {
-      m.textContent = `🏆 Jij wint ${euro(u.bedrag)}!`;
-      m.classList.add("winst");
-    } else if (u.winnaars.length) {
-      m.textContent = naamVan(u.winnaars) + " " + (u.winnaars.length > 1 ? "winnen" : "wint") + " de pot.";
-    } else {
-      m.textContent = "Niemand wint deze pot: het geld blijft op tafel liggen.";
-    }
-    if (fase === "uitbetaald" && st.ronde === MES.VOORRONDES) m.textContent += " Nu valt de speler met het minste geld af…";
-    if (fase === "einde" && st.winnaar != null) {
-      m.textContent = st.winnaar === mij.stoel
-        ? `🏆 Jij wint Met het Mes op Tafel met ${euro(ik.saldo)}!`
-        : `${st.spelers[st.winnaar].naam} wint Met het Mes op Tafel. Bedankt voor het spelen!`;
-      m.classList.toggle("winst", st.winnaar === mij.stoel);
-    }
-  } else if (fase === "afvallen") {
-    m.textContent = st.afKeuze === mij.stoel ? "Je hebt het minste geld… je valt af. Goed gespeeld!" : `${st.spelers[st.afKeuze].naam} valt af. Jij gaat door naar ronde 5!`;
-  }
+  else if (fase === "spelers") m.textContent = getoond ? "De host laat de antwoorden per vraag zien…" : "🔒 Vastgezet. Luister naar de host…";
+  else m.textContent = "Luister naar de host…";
 }
 
 function renderKies() {
